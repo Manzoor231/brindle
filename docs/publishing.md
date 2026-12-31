@@ -26,6 +26,8 @@ sha256sum -c brindle-0.1.0-site.zip.sha256
 python3 -m http.server 8050 --bind 127.0.0.1 --directory brindle-site
 ```
 
+When Python Playwright and Chromium are available, run `python3 tools/test-site.py .build/dist/brindle-site` from the repository root. This optional browser pass tests the live locally served pages at six screen sizes and compares all three downloaded artifacts byte by byte.
+
 Inspect the release site, the two archives, the standalone service, checksums and the linked documentation. The site builder renders the Markdown in the source tarball, verifies links and fragments, and includes only the selected files in the static ZIP. Build from the reviewed commit again after any code, licensing or release copy change. The static ZIP has an index at its root. It does not host a running API or collect submissions.
 
 ## Distribution

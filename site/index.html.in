@@ -6,7 +6,7 @@
     <p class="lead">Build a backend your coding agent can check. In Brindle, one request type gives you a typed handler, JSON validation and an OpenAPI schema.</p>
     <div class="actions">
       <a class="button" href="#download">Try Brindle <span>↓</span></a>
-      <a class="link" href="docs/language.html">Read the language guide ↗</a>
+      <a class="link" href="docs/language.html">Read the language guide <svg aria-hidden="true" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 13 13 3M4 3h9v9"/></svg></a>
     </div>
     <p class="muted note">Compiler written in Blood · Web framework written in Brindle</p>
   </div>
@@ -45,7 +45,7 @@
 </section>
 <section class="proof" id="measurements">
   <p class="eyebrow">01 &nbsp; / &nbsp; The numbers</p>
-  <div class="titlebar"><h2>How does it compare?</h2><a class="link" href="docs/benchmarks.html">Explore all five benchmarks ↗</a></div>
+  <div class="titlebar"><h2>How does it compare?</h2><a class="link" href="docs/benchmarks.html">Explore all five benchmarks <svg aria-hidden="true" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 13 13 3M4 3h9v9"/></svg></a></div>
   <div class="metrics">
     <div><h3>CLI check time</h3><div class="figure">90.1% <em>less</em></div><p>111 ms for Brindle versus 1,125 ms for strict TypeScript on 1,000 generated functions.</p></div>
     <div><h3>Peak checker memory</h3><div class="figure">75.2% <em>less</em></div><p>33.2 MiB versus 133.9 MiB on the same sample. Each figure is the median of five runs.</p></div>
@@ -59,7 +59,7 @@
     <h2>Know what changed.<br><em>Check what matters.</em></h2>
     <p>Ask for a single API signature. Inspect the typed syntax tree. Preview a repair against the exact revision the agent read. Then run one command to check types, formatting, lint and tests.</p>
     <p>It’s possible to write perfectly valid code that does the wrong thing. In one trial the model let two credentials through when a request needed exactly one. A test caught it.</p>
-    <a class="link" href="docs/agents.html">Set up an editor or MCP client ↗</a>
+    <a class="link" href="docs/agents.html">Set up an editor or MCP client <svg aria-hidden="true" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 13 13 3M4 3h9v9"/></svg></a>
   </div>
   <div class="walk">
     <h3>Try it in a fresh directory</h3>
@@ -74,7 +74,7 @@
 </section>
 <section class="proof">
   <p class="eyebrow">03 &nbsp; / &nbsp; Brook</p>
-  <div class="titlebar"><h2>Beyond hello world.</h2><a class="link" href="examples/notes/openapi.json">Inspect the Notes API ↗</a></div>
+  <div class="titlebar"><h2>Beyond hello world.</h2><a class="link" href="examples/notes/openapi.json">Inspect the Notes API <svg aria-hidden="true" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 13 13 3M4 3h9v9"/></svg></a></div>
   <div class="two">
     <div><h3>Start with a real service</h3><p>The Notes example includes SQLite migrations, a connection pool, caching, bearer roles and automatic request validation. Try a streaming endpoint or a WebSocket echo from the same server.</p><a href="docs/framework.html">Explore Brook</a></div>
     <div><h3>Choose it for the workflow</h3><p>@@HTTP@@ These short loopback tests exclude databases and TLS. For a critical deployment, stick to a stack you’ve already validated.</p><a href="docs/security.html">Read the deployment limits</a></div>
@@ -95,7 +95,7 @@
     <p class="note">In a second terminal</p>
     <pre><code>curl http://127.0.0.1:3000/health</code></pre>
     <p class="note">Writes require credentials. Use synthetic data.</p>
-    <a class="link" href="README.html">Full quick start ↗</a>
+    <a class="link" href="README.html">Full quick start <svg aria-hidden="true" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 13 13 3M4 3h9v9"/></svg></a>
   </div>
 </section>
 </main>

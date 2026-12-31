@@ -44,7 +44,11 @@ def page(path, title, body, landing=False):
 {body}
 <footer>
 <span>Brindle {VERSION} · Experimental</span>
-<div><a href="{base}docs/release.html">Release notes</a>
+<div><a href="{base}README.html">Quick start</a>
+<a href="{base}docs/language.html">Language</a>
+<a href="{base}docs/framework.html">Brook</a>
+<a href="{base}docs/agents.html">Agents</a>
+<a href="{base}docs/release.html">Release notes</a>
 <a href="{base}docs/research.html">Research</a>
 <a href="{base}docs/architecture.html">Architecture</a>
 <a href="{base}docs/security.html">Security</a>
@@ -102,7 +106,6 @@ def render_guide(name, files, directories):
         elif target in files: out=location(target)
         else: raise ValueError(f'Unresolved link from {name} to {target}')
         return 'href="'+escape(posixpath.relpath(out,base or '.')+mark+part)+'"'
-    article = article.replace('href="benchmarks.md#2-http-throughput-latency-and-memory"','href="benchmarks.md#http-throughput-latency-and-memory"')
     article = re.sub(r'href="([^"]+)"',link,article)
     if name=='docs/architecture.md':
         article=re.sub(r'<pre class="mermaid">.*?</pre>',

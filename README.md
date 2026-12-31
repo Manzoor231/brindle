@@ -12,8 +12,12 @@ use brook
 type Person { name: Text }
 type Message { greeting: Text }
 
-async fn welcome(_req: brook.Request, person: Person) -> Message! {
-  Message(greeting: "Welcome, " + person.name)
+async fn welcome(
+  _req: brook.Request,
+  person: Person
+) -> Message! {
+  let text = "Welcome, " + person.name
+  Message(greeting: text)
 }
 
 async fn main()! {
