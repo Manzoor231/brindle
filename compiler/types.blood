@@ -41,7 +41,7 @@ fn callable(t: str) -> bool {
 
 fn builtin(t: str) -> bool {
     scalar(t) || callable(t) || t == "Unit" || t == "List" || t == "Table" ||
-        t == "Channel" || t == "Exchange" || t == "Socket" || t == "Connection"
+        t == "Builder" || t == "Channel" || t == "Exchange" || t == "Socket" || t == "Connection"
 }
 
 priv fn fn_kind(is_async: bool, throws: bool) -> str {
@@ -125,6 +125,7 @@ struct Context {
     is_async: bool = false
     can_fail: bool = false
     in_loop: bool = false
+    cleanup: bool = false
     is_test: bool = false
 }
 
@@ -262,7 +263,7 @@ fn resolve_type(tree: Tree, mut c: Checker, id: u64) -> str fails { Problem } {
         name = bound.clone()
         c.facts[id].target = std.num.parse_u64(name[1..name.len()]) ?? 0
     } else if builtin(name) {
-        if name == "List" || name == "Table" || name == "Channel" { arity = 1 }
+        if name == "List" || name == "Table" || name == "Builder" || name == "Channel" { arity = 1 }
         if callable(name) { arity = std.num.max(1u64, n.kids.len()) }
     } else {
         let target = resolve_symbol(tree, c, n.site, name, true)?

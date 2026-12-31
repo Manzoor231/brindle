@@ -68,9 +68,12 @@ fn api(store: notes.Store) -> brook.App! {
 
 async fn main()! {
   let store = await notes.init(io.setting("BRIN_DB", "notes.sqlite"), parse_int(io.setting("BRIN_POOL", "2"))?)?
-  let app = api(store)?
-  await brook.listen(app, parse_int(io.setting("BRIN_PORT", "3000"))?)?
-  await db.shutdown(store.pool)?
+  try {
+    let app = api(store)?
+    await brook.listen(app, parse_int(io.setting("BRIN_PORT", "3000"))?)?
+  } finally {
+    await db.shutdown(store.pool)?
+  }
 }
 
 test "API schema tracks controllers and role policy" {

@@ -52,12 +52,9 @@ async fn borrow[T](pool: Pool, action: Job[Connection, T]) -> T! {
   check_open(pool)?
   let conn = await receive(pool.idle)?
   try {
-    let result = await action(conn)?
+    return await action(conn)?
+  } finally {
     await send(pool.idle, conn)?
-    return result
-  } catch e {
-    await send(pool.idle, conn)?
-    fail e
   }
 }
 
@@ -90,13 +87,16 @@ pub async fn one[T: Json](pool: Pool, sql: Text, params: List[Text]) -> T! {
 pub async fn transaction[T](pool: Pool, action: Job[Connection, T]) -> T! {
   let run = async fn(conn: Connection) -> T! {
     await io.sql_script(conn, "BEGIN IMMEDIATE")?
+    var committed = false
     try {
       let result = await action(conn)?
       await io.sql_script(conn, "COMMIT")?
+      committed = true
       return result
-    } catch e {
-      await io.sql_script(conn, "ROLLBACK")?
-      fail e
+    } finally {
+      if !committed {
+        await io.sql_script(conn, "ROLLBACK")?
+      }
     }
   }
   return await borrow(pool, run)?

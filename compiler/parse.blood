@@ -11,7 +11,7 @@ fn reserved(s: str) -> bool {
     match s {
         "use" | "pub" | "native" | "async" | "fn" | "type" | "test" |
         "let" | "var" | "if" | "else" | "for" | "in" | "while" | "return" |
-        "fail" | "try" | "catch" | "assert" | "await" | "all" |
+        "fail" | "try" | "catch" | "finally" | "assert" | "await" | "all" |
         "true" | "false" | "break" | "continue" => true
         _ => false
     }
@@ -283,11 +283,19 @@ fn Parser.statement(mut p: Parser) -> u64 fails { Problem } {
     } else if p.eat("try") {
         node.tag = "try"
         node.kids.push(p.block()?)
-        p.require("catch")?
-        let name = p.name()?
-        node.text = name.text.clone()
-        node.site = name.span
-        node.kids.push(p.block()?)
+        if p.eat("catch") {
+            let name = p.name()?
+            node.text = name.text.clone()
+            node.site = name.span
+            node.kids.push(p.block()?)
+        } else {
+            node.kids.push(0)
+        }
+        if p.eat("finally") {
+            node.kids.push(p.block()?)
+        } else if node.kids[1] == 0 {
+            fail problem(p.here(), "P011", "Incomplete try", "Add catch err { ... } or finally { ... }.")
+        }
     } else if p.tokens[p.pos].tag == "id" && assignment(p.tokens[p.pos + 1]) {
         node.tag = "assign"
         let name = p.name()?
@@ -325,6 +333,6 @@ priv fn mark_tail(mut nodes: Vec<Node>, id: u64) {
         mark_tail(mut nodes, kids[2])
     } else if kind == "try" {
         mark_tail(mut nodes, kids[0])
-        mark_tail(mut nodes, kids[1])
+        if kids[1] != 0 { mark_tail(mut nodes, kids[1]) }
     }
 }

@@ -139,8 +139,13 @@ fn emit_stmt(tree: Tree, c: Checker, id: u64) -> str {
         }
         "try" => {
             let left = emit_block(tree, c, k[0])
-            let right = emit_block(tree, c, k[1])
-            "try$left catch(_e$id){const _v$id=_rt.caught(_e$id);$right}"
+            let code = "try$left"
+            if k[1] != 0 {
+                let right = emit_block(tree, c, k[1])
+                code.push("catch(_e$id){const _v$id=_rt.caught(_e$id);$right}")
+            }
+            if k.len() == 3 { code.push("finally${emit_block(tree, c, k[2])}") }
+            move code
         }
         _ => ""
     }

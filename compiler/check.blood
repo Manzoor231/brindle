@@ -124,6 +124,9 @@ fn check_stmt(tree: Tree, mut c: Checker, id: u64) -> bool fails { Problem } {
     } else if n.tag == "assert" {
         let _ = check_expr(tree, mut c, k[0], "Bool", Mode {})?
     } else if n.tag == "return" || n.tag == "tail" {
+        if c.context.cleanup {
+            fail problem(n.site, "F004", "Return in finally", "Complete the cleanup block without replacing the pending result.")
+        }
         let result = c.context.result.clone()
         if k.is_empty() {
             require_type(n.site, result, "Unit")?
@@ -149,13 +152,24 @@ fn check_stmt(tree: Tree, mut c: Checker, id: u64) -> bool fails { Problem } {
         return left && right
     } else if n.tag == "try" {
         let saved = c.context.can_fail
-        c.context.can_fail = true
+        if k[1] != 0 { c.context.can_fail = true }
         let left = check_block(tree, mut c, k[0])?
         c.context.can_fail = saved
-        let mark = c.locals.len()
-        bind_local(tree, mut c, id, "core.Error")?
-        let right = check_block(tree, mut c, k[1])?
-        c.restore(mark)
+        let right = true
+        if k[1] != 0 {
+            let mark = c.locals.len()
+            bind_local(tree, mut c, id, "core.Error")?
+            right = check_block(tree, mut c, k[1])?
+            c.restore(mark)
+        }
+        if k.len() == 3 {
+            let outside = c.context.clone()
+            c.context.cleanup = true
+            c.context.in_loop = false
+            let exits = check_block(tree, mut c, k[2])?
+            c.context = move outside
+            if exits { return true }
+        }
         return left && right
     } else if n.tag == "while" || n.tag == "for" {
         let mark = c.locals.len()

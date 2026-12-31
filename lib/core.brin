@@ -22,6 +22,9 @@ pub native fn size[T](xs: List[T]) -> Int
 pub native fn at[T](xs: List[T], index: Int) -> T!
 pub native fn append[T](xs: List[T], value: T) -> List[T]
 pub native fn concat[T](xs: List[T], ys: List[T]) -> List[T]
+pub native fn builder[T]() -> Builder[T]
+pub native fn push[T](items: Builder[T], value: T)
+pub native fn snapshot[T](items: Builder[T]) -> List[T]
 pub native fn table[T]() -> Table[T]
 pub native fn put[T](items: Table[T], key: Text, value: T)
 pub native fn remove[T](items: Table[T], key: Text)
@@ -48,21 +51,21 @@ pub fn get_or[T](items: Table[T], key: Text, fallback: T) -> T {
 }
 
 pub fn map[A, B](items: List[A], transform: Fn[A, B]) -> List[B] {
-  var out: List[B] = []
+  let out = builder[B]()
   for item in items {
-    out = append(out, transform(item))
+    push(out, transform(item))
   }
-  return out
+  return snapshot(out)
 }
 
 pub fn filter[T](items: List[T], keep: Fn[T, Bool]) -> List[T] {
-  var out: List[T] = []
+  let out = builder[T]()
   for item in items {
     if keep(item) {
-      out = append(out, item)
+      push(out, item)
     }
   }
-  return out
+  return snapshot(out)
 }
 
 pub fn min(a: Int, b: Int) -> Int {

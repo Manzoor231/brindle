@@ -41,7 +41,7 @@ fn unknown_symbol(tree: Tree, c: Checker, site: Span, name: str, types_only: boo
     let s = Spelling { query: move query }
     if !qualified {
         if types_only {
-            for t in ["Text", "Bool", "Int", "Unit", "List", "Table", "Channel", "Exchange", "Socket", "Connection", "Async", "Job", "Throws"] {
+            for t in ["Text", "Bool", "Int", "Unit", "List", "Table", "Builder", "Channel", "Exchange", "Socket", "Connection", "Async", "Job", "Throws"] {
                 s.consider(t)
             }
         } else {

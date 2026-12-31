@@ -148,3 +148,16 @@ test('let assignment repair targets its declaration and never rewrites parameter
   assert.equal(d.fix.span.start.offset,source.indexOf('let'))
   assert.equal(check('fn f(a: Int) { a += 1 }').diagnostics[0].fix,null)
 })
+test('finally has a separate control-flow scope and cannot silence errors or returns',()=>{
+  for (const [block,code] of [
+    ['try { print("work") }','P011'],
+    ['try { let n = parse_int("")? } finally {}','E005'],
+    ['try {} finally { return }','F004'],
+    ['while true { try {} finally { break } }','F003'],
+    ['let x = builder[Int](); print(encode(x))','T016'],
+    ['let x = builder[Int](); push(x, false)','T001']
+  ]) {
+    const result=check('fn main() { '+block+' }')
+    assert.equal(result.diagnostics[0]?.code,code,JSON.stringify(result.diagnostics))
+  }
+})

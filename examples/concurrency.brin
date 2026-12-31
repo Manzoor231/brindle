@@ -1,0 +1,69 @@
+type Reading { sensor: Text, value: Int }
+
+async fn collect(ch: Channel[Reading], name: Text, value: Int) -> Int! {
+  await send(ch, Reading(sensor: name, value: value))?
+  value
+}
+
+async fn consume(ch: Channel[Reading]) -> Int! {
+  let a = await receive(ch)?
+  let b = await receive(ch)?
+  a.value + b.value
+}
+
+async fn main()! {
+  let ch = channel[Reading](1)?
+  try {
+    let values = all [collect(ch, "A", 2), collect(ch, "B", 3), consume(ch)]?
+    print(encode(values))
+  } finally {
+    close(ch)
+  }
+}
+
+test "bounded channels admit pending writers in order" {
+  let ch = channel[Reading](1)?
+  try {
+    let values = all [collect(ch, "A", 2), collect(ch, "B", 3), consume(ch)]?
+    assert at(values, 0)? == 2
+    assert at(values, 1)? == 3
+    assert at(values, 2)? == 5
+  } finally {
+    close(ch)
+  }
+}
+
+test "joining waits for siblings before reporting the first source-order failure" {
+  let results = table[Int]()
+  let bad = async fn() -> Int! {
+    await sleep(1)?
+    fail Error(code: "first", message: "Delayed failure")
+  }
+  let later = async fn() -> Int! {
+    fail Error(code: "later", message: "Immediate failure")
+  }
+  let good = async fn() -> Int {
+    put(results, "finished", 1)
+    4
+  }
+  try {
+    let _all = all [bad(), later(), good()]?
+    assert false
+  } catch e {
+    assert e.code == "first"
+    assert lookup(results, "finished")? == 1
+  }
+}
+
+test "a closed channel drains its committed values" {
+  let ch = channel[Int](1)?
+  await send(ch, 2)?
+  close(ch)
+  assert await receive(ch)? == 2
+  try {
+    let _extra = await receive(ch)?
+    assert false
+  } catch e {
+    assert e.code == "closed"
+  }
+}

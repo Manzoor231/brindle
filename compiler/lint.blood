@@ -32,7 +32,7 @@ fn lints(tree: Tree, c: Checker, mut out: Output) {
     for id in 1..tree.nodes.len() {
         let n = tree.nodes[id]
         if n.span.file != 0 { continue }
-        if (n.tag == "let" || n.tag == "var" || n.tag == "param" || n.tag == "try" || n.tag == "for") &&
+        if (n.tag == "let" || n.tag == "var" || n.tag == "param" || (n.tag == "try" && !n.text.is_empty()) || n.tag == "for") &&
            reads[id] == 0 && !n.text.starts_with("_") {
             out.diagnostics.push(warning(n.site, "W001", "Unused binding '${n.text}'", "Remove it or prefix the name with _ to document intentional disuse."))
         }
