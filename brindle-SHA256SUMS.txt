@@ -1,0 +1,3 @@
+a3a5dddbd06f1a592fcbb2e1f9c998132fd0de22d068e373bb51ba2230cfe408  brindle-0.1.0-source.tar.gz
+f0fb44c74f798aef6eeba94eb0fab032682c8cab5da49a15586fe6acd1ae442c  brindle-0.1.0-linux-x64.tar.gz
+293cc090b97f597b02df3135c230db9da4e59e8da02e8e137caeb027358f5162  brindle-notes.mjs
