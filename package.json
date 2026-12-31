@@ -9,9 +9,10 @@
   "scripts": {
     "build": "node tools/build.mjs",
     "test": "node --test --test-concurrency=1 tests/*.test.mjs",
+    "test:native": "BRIN_TEST_NATIVE=1 node --test tests/native.test.mjs",
     "docs": "node tools/docs.mjs",
     "docs:check": "node tools/docs.mjs --check",
-    "verify": "npm run build && npm test && npm run docs:check"
+    "verify": "npm run build && BRIN_TEST_NATIVE=1 npm test && npm run docs:check"
   },
   "dependencies": {
     "ws": "8.23.4"

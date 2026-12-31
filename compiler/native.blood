@@ -1,0 +1,272 @@
+namespace brindle
+
+// Optional target for pure, synchronous code. Reject an unsupported feature
+// at its original span. No generated source is executed as part of checking.
+fn unsupported(span: Span, what: str) -> Problem {
+    problem(span, "B001", "Native target does not support $what", "Use the default Node target, or move the operation out of this synchronous entry.")
+}
+
+priv fn native_literal(s: str) -> str {
+    // Blood interpolates dollars. Escape control bytes with Blood Unicode
+    // escapes, preserving multi-byte characters and all literal backslashes.
+    let out = "\""
+    let first = 0u64
+    let digits = "0123456789abcdef"
+    for i in 0..s.len() {
+        let ch = s.byte(i)
+        if ch >= 32 && ch != 127 && ch != 36 && ch != '"' && ch != '\\' { continue }
+        out.push(s[first..i])
+        first = i + 1
+        if ch == 36 {
+            out.push("$$$$")
+        } else if ch == '"' || ch == '\\' {
+            out.push("\\")
+            out.push(s[i..i + 1])
+        } else {
+            let hi = ch.to_u64() / 16
+            let lo = ch.to_u64() % 16
+            out.push("\\u{")
+            out.push(digits[hi..hi + 1])
+            out.push(digits[lo..lo + 1])
+            out.push("}")
+        }
+    }
+    out.push(s[first..s.len()])
+    out.push("\"")
+    move out
+}
+
+priv fn native_type(tree: Tree, c: Checker, ty: str, span: Span) -> str fails { Problem } {
+    if ty == "Text" { return "str" }
+    if ty == "Int" { return "i64" }
+    if ty == "Bool" { return "bool" }
+    if ty == "Unit" { return "()" }
+    if ty == "core.Error" { return "BrError" }
+    if ty.starts_with("#") { return "G${ty[1..ty.len()]}" }
+    let base = head_type(ty)
+    let record = c.symbols.get(base) ?? 0
+    let name = "Vec"
+    if base != "List" {
+        if record == 0 || tree.nodes[record].tag != "type" { fail unsupported(span, "type $ty") }
+        name = "Record$record"
+    }
+    let args: Vec<str> = []
+    for t in type_args(ty) { args.push(native_type(tree, c, t, span)?) }
+    if args.is_empty() { return move name }
+    "$name<${std.text.join(args, ", ")}>"
+}
+
+priv fn native_generic(tree: Tree, id: u64) -> str {
+    let parts: Vec<str> = []
+    for gid in tree.params(id, "generic") {
+        let part = "G$gid"
+        if tree.nodes[id].tag == "fn" {
+            part.push(": std.Clone")
+            if tree.nodes[gid].json_bound { part.push(" + std.Json") }
+        }
+        parts.push(move part)
+    }
+    if parts.is_empty() { return "" }
+    "<${std.text.join(parts, ", ")}>"
+}
+
+priv fn native_record(tree: Tree, c: Checker, id: u64) -> str fails { Problem } {
+    let parts: Vec<str> = []
+    for field in tree.params(id, "field") {
+        let n = tree.nodes[field]
+        let ty = native_type(tree, c, c.facts[field].ty, n.site)?
+        parts.push("r#${n.text}: $ty")
+    }
+    "@derive(std.Json)\nstruct Record$id${native_generic(tree, id)} { ${std.text.join(parts, ", ")} }\n"
+}
+
+priv fn native_primitive(name: str, span: Span) -> str fails { Problem } {
+    match name {
+        "core.show" | "core.print" | "core.parse_int" | "core.encode" |
+        "core.size" | "core.at" | "core.concat" | "core.append" | "core.bytes" |
+        "core.length" | "core.starts" | "core.ends" | "core.contains" => "br_${name[5..name.len()]}"
+        _ => fail unsupported(span, name)
+    }
+}
+
+priv fn native_call(tree: Tree, c: Checker, id: u64) -> str fails { Problem } {
+    let n = tree.nodes[id]
+    let f = c.facts[id]
+    let decl = tree.nodes[f.target]
+    if f.target == 0 { fail unsupported(n.span, "indirect calls") }
+    let args: Vec<str> = []
+    for i in 1..n.kids.len() {
+        let k = n.kids[i]
+        let child = tree.nodes[k]
+        if child.tag == "typeRef" { continue }
+        if child.tag == "named" {
+            args.push("r#${child.text}: ${native_expr(tree, c, child.kids[0])?}")
+        } else {
+            args.push(native_expr(tree, c, k)?)
+        }
+    }
+    let values = std.text.join(args, ", ")
+    if decl.tag == "type" {
+        let ty = native_type(tree, c, f.ty, n.span)?
+        return "($ty { $values })"
+    }
+    let name = if decl.native { native_primitive(tree.qualified(f.target), n.span)? } else { "brfn${f.target}" }
+    if !f.args.is_empty() {
+        let types: Vec<str> = []
+        for ty in f.args { types.push(native_type(tree, c, ty, n.span)?) }
+        name.push("<${std.text.join(types, ", ")}>")
+    }
+    "$name($values)"
+}
+
+priv fn native_op(ty: str, a: str, op: str, b: str) -> str {
+    if ty == "Int" {
+        let name = match op {
+            "+" => "add"
+            "-" => "sub"
+            "*" => "mul"
+            "/" => "div"
+            _ => "rem"
+        }
+        return "br_$name($a, $b)"
+    }
+    if ty == "Text" && op == "+" { return "br_concat_text($a, $b)" }
+    "($a $op $b)"
+}
+
+priv fn native_expr(tree: Tree, c: Checker, id: u64) -> str fails { Problem } {
+    let n = tree.nodes[id]
+    let k = n.kids
+    let f = c.facts[id]
+    match n.tag {
+        "int" => "${n.text}i64"
+        "str" => native_literal(n.text)
+        "bool" => n.text.clone()
+        "group" => "(${native_expr(tree, c, k[0])?})"
+        "propagate" => "${native_expr(tree, c, k[0])?}?"
+        "name" | "member" => {
+            if tree.nodes[f.target].tag == "fn" { fail unsupported(n.span, "function values") }
+            let v = if n.tag == "member" {
+                "(${native_expr(tree, c, k[0])?}).r#${n.text}"
+            } else {
+                "v${f.target}"
+            }
+            if f.ty == "Int" || f.ty == "Bool" { move v } else { "$v.clone()" }
+        }
+        "list" => {
+            let items: Vec<str> = []
+            for elem in k { items.push(native_expr(tree, c, elem)?) }
+            "[${std.text.join(items, ", ")}]"
+        }
+        "binary" => {
+            if precedence(n.text) == 4 && c.facts[k[0]].ty == "Text" {
+                fail unsupported(n.site, "ordering by UTF-16 code units")
+            }
+            let a = native_expr(tree, c, k[0])?
+            let b = native_expr(tree, c, k[1])?
+            native_op(f.ty, a, n.text, b)
+        }
+        "unary" => "(${n.text}(${native_expr(tree, c, k[0])?}))"
+        "call" => native_call(tree, c, id)?
+        _ => fail unsupported(n.span, n.tag)
+    }
+}
+priv fn native_block(tree: Tree, c: Checker, id: u64) -> str fails { Problem } {
+    let out = "{\n"
+    for stmt in tree.nodes[id].kids {
+        let n = tree.nodes[stmt]
+        out.push("// ${tree.modules[n.span.file]}.brin ${n.span.start.line}:${n.span.start.column}\n")
+        out.push(native_stmt(tree, c, stmt)?)
+        out.push("\n")
+    }
+    out.push("}")
+    move out
+}
+
+priv fn native_stmt(tree: Tree, c: Checker, id: u64) -> str fails { Problem } {
+    let n = tree.nodes[id]
+    let k = n.kids
+    let f = c.facts[id]
+    match n.tag {
+        "let" | "var" => {
+            let ty = native_type(tree, c, f.ty, n.span)?
+            "let v$id: $ty = ${native_expr(tree, c, k[1])?}"
+        }
+        "assign" => {
+            let dst = "v${f.target}"
+            let value = native_expr(tree, c, k[0])?
+            if n.operator == "=" { return "$dst = $value" }
+            "$dst = ${native_op(f.ty, dst, n.operator[0..1], value)}"
+        }
+        "expr" => native_expr(tree, c, k[0])?
+        "return" | "tail" => if k.is_empty() { "return" } else { "return ${native_expr(tree, c, k[0])?}" }
+        "fail" | "assert" => "${n.tag} ${native_expr(tree, c, k[0])?}"
+        "break" | "continue" => n.tag.clone()
+        "for" => "for v$id in ${native_expr(tree, c, k[0])?} ${native_block(tree, c, k[1])?}"
+        "while" | "if" => {
+            let code = "${n.tag} ${native_expr(tree, c, k[0])?} ${native_block(tree, c, k[1])?}"
+            if k.len() == 3 {
+                let other = if tree.nodes[k[2]].tag == "if" {
+                    native_stmt(tree, c, k[2])?
+                } else {
+                    native_block(tree, c, k[2])?
+                }
+                code.push(" else $other")
+            }
+            move code
+        }
+        _ => fail unsupported(n.span, n.tag)
+    }
+}
+
+priv fn native_function(tree: Tree, c: Checker, id: u64) -> str fails { Problem } {
+    let n = tree.nodes[id]
+    if n.is_async { fail unsupported(n.site, "async functions") }
+    let params: Vec<str> = []
+    for k in tree.params(id, "param") {
+        let ty = native_type(tree, c, c.facts[k].ty, tree.nodes[k].site)?
+        params.push("v$k: $ty")
+    }
+    let generics = native_generic(tree, id)
+    let args = std.text.join(params, ", ")
+    let code = "fn brfn$id$generics($args)"
+    let result = n.kids[n.kids.len() - 2]
+    if result != 0 && c.facts[result].ty != "Unit" {
+        code.push(" -> ${native_type(tree, c, c.facts[result].ty, tree.nodes[result].site)?}")
+    }
+    code.push(" needs { std.sys.Stdio }")
+    if n.throws { code.push(" fails { BrError }") }
+    code.push(" ")
+    code.push(native_block(tree, c, n.kids[n.kids.len() - 1])?)
+    code.push("\n")
+    move code
+}
+
+fn emit_native(tree: Tree, c: Checker, input: Input) -> str fails { Problem } {
+    if input.tests { fail unsupported(empty_span(), "the test runner") }
+    let live = live_functions(tree, c, input)
+    let main = c.symbols.get("${input.entry}.main") ?? 0
+    let body = "\n"
+    for root in tree.roots {
+        for id in tree.nodes[root].kids {
+            let n = tree.nodes[id]
+            if !live[id] || n.native { continue }
+            if n.tag == "fn" {
+                body.push(native_function(tree, c, id)?)
+            } else if n.tag == "type" && tree.qualified(id) != "core.Error" {
+                body.push(native_record(tree, c, id)?)
+            }
+        }
+    }
+    body.push("pub fn main() -> u8 needs { std.sys.Stdio } {\n    brfn$main()")
+    if tree.nodes[main].throws {
+        body.push(" catch { e => { std.sys.Stdio.eprintln(std.json.encode(e)); return 1u8 } }")
+    }
+    body.push("\n    0u8\n}\n")
+    move body
+}
+
+test "native strings preserve interpolation sigils and control characters as data" {
+    assert native_literal("$$v") == "\"$$$$v\""
+    assert native_literal("a\nb") == "\"a\\u{0a}b\""
+}

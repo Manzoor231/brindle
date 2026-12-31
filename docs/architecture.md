@@ -11,6 +11,8 @@ flowchart TD
     Arena --> Fmt["Formatter"]
     Facts --> Inspect["Lint, docs, diagnostics and checked edits"]
     Facts --> Lower["Blood · ES module emitter"]
+    Facts --> Native["Blood · synchronous subset emitter"]
+    Native --> AOT["Blood toolchain · native executable"]
     Lower --> Bundle["Runtime and inline source map"]
     Bundle --> App["Node 24 · compiled application and Brook"]
     App --> Transport["HTTP and WebSocket drivers"]
@@ -27,9 +29,11 @@ flowchart TD
 | [parse.blood](../compiler/parse.blood), [expressions.blood](../compiler/expressions.blood) | Recursive-descent statements and declarations, Pratt expressions, final value marking and depth budgets |
 | [types.blood](../compiler/types.blood) | Nominal identity, imports, visibility, symbol tables, binders, canonical type construction and generic substitution |
 | [calls.blood](../compiler/calls.blood) | Argument and field checks, JSON representability, contextual inference, suspension and propagation checks |
+| [suggest.blood](../compiler/suggest.blood) | Bounded nearest-name search on visible declarations, fields, types and local bindings |
 | [check.blood](../compiler/check.blood) | Flow-sensitive reachability, binding scopes, scalar operators, assignments, closure checking and entry validation |
 | [format.blood](../compiler/format.blood), [lint.blood](../compiler/lint.blood) | Canonical token layout guided by syntax and fact-driven warnings |
 | [emit.blood](../compiler/emit.blood) | Resolved references, runtime type descriptors, JS control flow, checked arithmetic and test registration |
+| [native.blood](../compiler/native.blood) | Optional synchronous lowering to Blood with [native primitives](../runtime/native.blood) |
 | [tools/compiler.mjs](../tools/compiler.mjs) | Graph discovery, native process boundary, revision digest and inline mappings |
 | [tools/inspect.mjs](../tools/inspect.mjs) | Documentation extraction, validated node edits, semantic rename and formatting safety checks |
 | [runtime](../runtime) | Runtime failure branding, primitive values, host I/O, task joining and driver adapters |
@@ -53,7 +57,9 @@ Canonical types are compact strings. For example, `List[notes.Note]` is a single
 
 Identifiers are emitted from resolved declaration IDs. Record fields are emitted as quoted, computed properties. Text is quoted by the Blood JSON encoder. This avoids injecting raw source text into JavaScript. Runtime descriptors preserve enough information for generic decoding and schema generation. Failure propagation uses a private exception class. A generated catch rethrows other exceptions. Arithmetic checks JavaScript's safe integer range. The runtime cannot prevent exhaustion of the VM's heap or stack.
 
-The bundler is used once when the toolchain is built. A program build concatenates the prepared host and checked generated code, translates statement markers into a version 3 inline source map, and writes the artifact atomically. The artifact includes the WebSocket implementation and its license. It does not need the compiler, npm packages or a network connection at startup. It requires a compatible Node runtime and OS. Paths in source maps can reveal build directories. Strip maps when distributing artifacts if path disclosure matters.
+An iterative worklist starts at `main` or active tests, follows resolved references and keeps reachable first-class functions. It checks all functions even if no emitted call reaches them. A source graph without the trusted `io` module selects the smaller core host.
+
+The bundler is used once when the toolchain is built. A program build concatenates the prepared host and checked generated code, translates statement markers into a version 3 inline source map, and writes the artifact atomically. The I/O host includes the WebSocket implementation and its license. It does not need the compiler, npm packages or a network connection at startup. It requires a compatible Node runtime and OS. Paths in source maps can reveal build directories. Use `brin build --no-map` for portable artifacts without source paths.
 
 A request dispatch uses an event-loop task. SQLite workers receive operation IDs and parameter arrays over the worker message channel. A worker owns one synchronous native database connection. Brindle code handles leasing and transactions. The runtime closes or terminates workers at application shutdown. Resource handles, mutable cells and deferred actions remain runtime responsibilities. Static typing does not prevent logical races or deadlocks.
 
@@ -63,4 +69,4 @@ A request dispatch uses an event-loop task. SQLite workers receive operation IDs
 * **A typed compiler boundary.** A compact request can exercise the frontend independently of disk access. The native process encapsulates Blood-specific allocation and store behavior. Process startup and JSON serialization have measurable costs. See the [benchmark results](benchmarks.md).
 * **A separate host adapter.** Neither Brook nor the sample imports Express, Hono, Elysia or Fastify. Those dependencies are isolated under the benchmark package. Node and `ws` implement wire protocols. Brook implements framework policy.
 * **No ambient execution during check.** Module resolution reads ordinary local source and verifies hashes. Compilation never executes a user's AST or a package lifecycle hook. `run` and `test` are separate trust decisions.
-* **No backend-specific assertions of superiority.** A typed JS artifact is a portable bootstrap target. Moving the backend to native Blood should be driven by measured end-to-end effects on deployment, throughput, memory use, safety and diagnostics.
+* **No backend-specific assertions of superiority.** A typed JS artifact is a portable bootstrap target. Extending the [native subset](native.md) to more of the language should be driven by measured end-to-end effects on deployment, throughput, memory use, safety and diagnostics.

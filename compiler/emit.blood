@@ -183,7 +183,7 @@ fn live_functions(tree: Tree, c: Checker, input: Input) -> Vec<bool> {
         live[id] = true
         for child in tree.nodes[id].kids { pending.push(child) }
         let target = c.facts[id].target
-        if target != 0 && tree.nodes[target].tag == "fn" { pending.push(target) }
+        if target != 0 && (tree.nodes[target].tag == "fn" || tree.nodes[target].tag == "type") { pending.push(target) }
     }
     move live
 }

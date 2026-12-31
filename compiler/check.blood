@@ -257,7 +257,7 @@ fn check(tree: Tree, input: Input, mut c: Checker) fails { Problem } {
     }
     if !c.diagnostics.is_empty() { return }
     for id in 1..tree.nodes.len() { validate_bounds(tree, c, id)? }
-    if input.action == "emit" && !input.tests {
+    if (input.action == "emit" || input.action == "native") && !input.tests {
         let main = c.symbols.get("${input.entry}.main") ?? 0
         let args = type_args(c.facts[main].ty)
         let result = args.pop() ?? ""

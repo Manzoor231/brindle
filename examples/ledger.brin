@@ -1,0 +1,30 @@
+type Line { item: Text, cents: Int, units: Int }
+type Receipt { total: Int, count: Int }
+
+fn identity[T](value: T) -> T {
+  value
+}
+
+fn total(lines: List[Line]) -> Receipt! {
+  var cents = 0
+  for line in lines {
+    if line.units < 0 || line.cents < 0 {
+      fail Error(code: "invalid", message: "Expected nonnegative prices and quantities")
+    }
+    cents += line.units * line.cents
+  }
+  Receipt(total: cents, count: size(lines))
+}
+
+fn main()! {
+  let items = [
+    Line(item: "Notebook", cents: 250, units: 3),
+    Line(item: "Pencil", cents: 50, units: 2)
+  ]
+  let receipt = total(items)?
+  print(encode(identity(receipt)))
+}
+
+test "empty receipt" {
+  assert total([])?.total == 0
+}

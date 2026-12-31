@@ -47,7 +47,7 @@ A request such as `curl -i -H 'content-type: application/json' --data '{"name":"
 1. The transport parses HTTP, assigns a random request ID, bounds the request target and header block, and rejects duplicate security-sensitive headers and query keys. It accepts HTTP/1.x over cleartext on loopback by default.
 2. Brook matches a literal route first. A dynamic pattern such as `/notes/:id` captures a decoded segment. Duplicate or overlapping dynamic patterns for one method are rejected during registration. Dot segments, encoded separators, malformed percent escapes and empty segments fail. There is no implicit trailing slash redirect. HEAD uses the GET controller.
 3. For protected routes, Brook verifies a bearer credential and records the granted role in the request state. Pre-hooks then run in registration order. A failure short-circuits the chain.
-4. Typed body adapters require JSON and reject compressed input. The transport reads a bounded 65,536-byte UTF-8 body. `decode[I]` checks the compiled schema before calling the controller. Query strings and path parameters are text. Use `parse_int` and business checks at the request boundary.
+4. Typed body adapters require `application/json` with no parameters or one UTF-8 charset. Compressed input, duplicate fields and invalid UTF-8 are rejected. The transport reads a bounded 65,536-byte UTF-8 body. `decode[I]` checks the compiled schema before calling the controller. Query strings and path parameters are text. Use `parse_int` and business checks at the request boundary.
 5. The controller returns a typed value or a raw reply. Buffered responses visit the post-hooks in registration order. Headers are hardened before sending. A started stream or upgraded socket skips the buffered post-hooks.
 6. Application failures map to JSON errors. Logs contain request ID, method, route pattern, status and duration. They omit the query, body, credentials and concrete path. Protocol rejections before dispatch and unexpected runtime traps have separate transport handling.
 
@@ -61,7 +61,7 @@ Use `brook.param(req, "id")?` for a required capture, `brook.query(req, "limit",
 | `unauthorized` | 401 and a Bearer challenge |
 | `forbidden` | 403 |
 | `missing` | 404 |
-| `method` | 405 |
+| `method` | 405, including an `Allow` header |
 | `conflict` | 409 |
 | `too_large` | 413 |
 | `media` | 415 |
@@ -105,7 +105,7 @@ async fn main()! {
 
 A pool holds 1–8 connections. Each is a dedicated Node worker with a synchronous SQLite connection. In-memory databases require one connection. The low-level host caps the process at 16 connections. A bounded Brindle channel supplies available connections. A normal failure returns the borrowed connection, and `shutdown` marks the pool closed before draining it. Queries return at most 10,000 rows and approximately 4 MiB of serialized results. Values are currently bound as text. Use SQL casts or column affinity for integers, and select column names that exactly match the target record. There is no SQL schema analysis or nullable column type.
 
-`db.transaction` obtains a single connection, begins an immediate transaction and calls a `Job[Connection, T]`. Use the supplied connection inside the callback, with `io.sql_run` or `io.sql_rows`. Re-entering a one-slot pool from that callback may deadlock. An explicit failure triggers rollback. Avoid manual transaction-control statements in migration scripts. Do not retain a borrowed connection after the callback returns.
+`db.transaction` obtains a single connection, begins an immediate transaction and calls a `Job[Connection, T]`. Use the supplied connection inside the callback, with `io.sql_run` or `io.sql_rows`. Re-entering a one-slot pool from that callback may deadlock. A `finally` block attempts rollback on a failure or trap, and the lease is returned in a separate `finally` block. Avoid manual transaction-control statements in migration scripts. Do not retain a borrowed connection after the callback returns.
 
 Pass the complete ordered list of migrations on every launch. The runner stores version and SHA-256 of the SQL in `_brook_migrations`. Startup refuses gaps, changes to old SQL and databases newer than the application. New migrations run transactionally. The service uses a private `BRIN_DATA` directory. SQLite operates with foreign keys, WAL for file databases, a bounded busy timeout and extension loading disabled. A service operator remains responsible for backups, checkpointing and monitoring.
 

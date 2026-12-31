@@ -1,0 +1,79 @@
+namespace nativeapp
+
+// Primitive support for the optional synchronous native target. Brindle
+// integers have the same range on both execution targets.
+@derive(std.Json)
+struct BrError { code: str, message: str }
+
+fn br_checked(n: i64) -> i64 {
+    assert n >= -9007199254740991i64 && n <= 9007199254740991i64
+    n
+}
+
+fn br_concat_text(a: str, b: str) -> str {
+    let s = a.clone()
+    s.push(b)
+    move s
+}
+
+fn br_print(s: str) needs { std.sys.Stdio } {
+    std.sys.Stdio.write_out(br_concat_text(s, "\n")) catch {
+        _ => { assert false }
+    }
+}
+
+fn br_show(n: i64) -> str { "$n" }
+
+fn br_parse_int(s: str) -> i64 fails { BrError } {
+    let err = BrError { code: "invalid", message: "Expected a decimal integer" }
+    let n = std.num.parse_i64(s) ?? fail err.clone()
+    if (br_show(n) != s && s != "-0") || n < -9007199254740991i64 || n > 9007199254740991i64 {
+        fail move err
+    }
+    n
+}
+
+fn br_bytes(s: str) -> i64 { br_checked(s.len().to_i64()) }
+
+fn br_length(s: str) -> i64 {
+    let n = 0i64
+    for i in 0..s.len() {
+        let b = s.byte(i)
+        if b < 128 || b >= 192 { n += 1 }
+    }
+    br_checked(n)
+}
+
+fn br_starts(s: str, prefix: str) -> bool { s.starts_with(prefix) }
+fn br_ends(s: str, suffix: str) -> bool { s.ends_with(suffix) }
+fn br_contains(s: str, part: str) -> bool { s.contains(part) }
+
+fn br_size<T>(items: Vec<T>) -> i64 { br_checked(items.len().to_i64()) }
+
+fn br_at<T: std.Clone>(items: Vec<T>, index: i64) -> T fails { BrError } {
+    if index < 0i64 || index.to_u64() >= items.len() {
+        fail BrError { code: "range", message: "List index out of bounds" }
+    }
+    items[index.to_u64()].clone()
+}
+
+fn br_append<T: std.Clone>(items: Vec<T>, value: T) -> Vec<T> {
+    let copy = items.clone()
+    copy.push(value.clone())
+    move copy
+}
+
+fn br_concat<T: std.Clone>(a: Vec<T>, b: Vec<T>) -> Vec<T> {
+    let copy = a.clone()
+    for item in b { copy.push(item.clone()) }
+    move copy
+}
+
+fn br_encode<T: std.Json>(v: T) -> str { std.json.encode(v) }
+// Keep literal operations behind a call so an unreachable expression such
+// as the right hand of true || ... is checked only if actually evaluated.
+fn br_add(a: i64, b: i64) -> i64 { br_checked(a + b) }
+fn br_sub(a: i64, b: i64) -> i64 { br_checked(a - b) }
+fn br_mul(a: i64, b: i64) -> i64 { br_checked(a * b) }
+fn br_div(a: i64, b: i64) -> i64 { br_checked(a / b) }
+fn br_rem(a: i64, b: i64) -> i64 { br_checked(a % b) }

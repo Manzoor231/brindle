@@ -18,7 +18,7 @@ The generator creates an ordinary project with `brin.json` and `main.brin`. With
 
 ### Discover before generating
 
-Use `brin doc core --public` for prelude names. `brin doc brook --public` returns controller signatures, parameter kinds and type parameters. `brin doc examples/notes/notes.brin` also includes that module's private declarations. The [generated JSON index](api/index.json) contains standard API documents. Keep the relevant signatures in the prompt rather than copying the full framework.
+Use `brin doc core --public` for prelude names. For one declaration use `brin doc brook --symbol post` or MCP `brin_doc` with `{"module":"brook","symbol":"post"}`. `brin doc brook --public` returns controller signatures, parameter kinds and type parameters. `brin doc examples/notes/notes.brin` also includes that module's private declarations. The [generated JSON index](api/index.json) contains standard API documents. Keep the relevant signatures in the prompt rather than copying the full framework.
 
 A compact guide for agents is included in [the project instruction file](../AGENTS.md). Important conventions are explicit `return` or a final expression, `var` for mutation, `await f()?` for an async fallible operation, functions such as `length(s)` and `size(xs)`, and type-safe capture through a closure. A function without a return annotation returns `Unit`.
 
@@ -31,11 +31,12 @@ A normal diagnostic contains `code`, `message`, `severity`, `hint`, `span` and n
 | `L`, `P` | Invalid character, unterminated string, missing delimiter, excessive nesting | Repair syntax first and reparse. |
 | `M`, `N` | Missing import, private declaration, unresolved or duplicate name | Inspect module docs and lexical scope before adding a name. |
 | `T` | Type mismatch, invalid field, inference failure, invalid JSON bound | Check the referenced signature, type argument or wire shape. |
+| `B` | Unsupported target feature | Choose the default backend or limit the native entry to supported operations. |
 | `E` | Missing or redundant suspension/propagation | Distinguish the caller's context from the callee's effects. |
 | `F` | Non-total return, unreachable statement or invalid loop control | Check every branch and loop exit. |
 | `W` | Unused binding, unnecessary mutation, unused import/function or SQL concatenation | Review warnings before deployment. |
 
-`brin fix FILE` previews a bounded sequence of suggested edits. `brin fix FILE --apply` writes only if the resulting project type-checks and its source revision still matches. This may insert `await` or `?`, replace `let mut` with `var`, convert an unused `var` to `let` or insert a missing delimiter. A repair that also needs a design decision remains a preview. Re-run the tests after any repair. Type correctness cannot establish business correctness.
+`brin fix FILE` previews a bounded sequence of suggested edits. `brin fix FILE --apply` writes only if the resulting project type-checks and its source revision still matches. This may insert `await` or `?`, replace `let mut` with `var`, change a reassigned `let` to `var`, convert an unmodified `var` to `let` or insert a missing delimiter. A unique close spelling may be proposed as a diagnostic edit. It requires explicit review and is excluded from automatic fixes. Re-run the tests after any repair. Type correctness cannot establish business correctness.
 
 ### Semantic edits
 
@@ -68,7 +69,7 @@ Run these in the project root or pass `--root DIR`. An add copies a reviewed loc
 
 ## Language server
 
-Launch `brin lsp --root /absolute/project` with stdio. The server implements LSP JSON-RPC with byte-counted Content-Length frames. Register `.brin` files with language ID `brindle`. Full-document synchronization supports unsaved changes to files already on disk. Supported features include publishDiagnostics, quick fixes, definition, hover, local references and rename, document symbols, formatting, and module completions. Completion and reference search are limited to the currently analyzed graph. There is no persistent workspace-wide index, incremental text delta protocol or semantic highlighting.
+Launch `brin lsp --root /absolute/project` with stdio. The server implements LSP JSON-RPC with byte-counted Content-Length frames. Register `.brin` files with language ID `brindle`. Full-document synchronization supports modified files and unsaved sibling buffers inside existing project directories. Supported features include publishDiagnostics, quick fixes, definition, hover, local references and rename, document symbols, formatting, module completions and field completion for simple local record names. Completion and reference search are limited to the currently analyzed graph. There is no persistent workspace-wide index, incremental text delta protocol or semantic highlighting.
 
 For Neovim 0.11 or later, adapt the executable path to your checkout.
 
@@ -101,12 +102,12 @@ The tool speaks newline-delimited JSON-RPC over stdio. `initialize` negotiates a
 
 | Capability | Tools |
 | --- | --- |
-| Read and preview | `brin_doc`, `brin_check`, `brin_lint`, `brin_ast`, `brin_fmt`, `brin_fix`, `brin_edit`, `brin_rename` |
+| Read and preview | `brin_doc`, `brin_grammar`, `brin_check`, `brin_lint`, `brin_ast`, `brin_fmt`, `brin_fix`, `brin_edit`, `brin_rename` |
 | `--write` | `brin_new` and edits with `apply: true` |
 | `--allow-run` | `brin_test` for trusted source |
 
-Use one server root per project. Paths are confined to that root, including real-path checks for symlinks. Test execution launches a local child with a small environment. The compiler does not sandbox application code. For untrusted projects, leave runs and writes disabled and isolate the environment.
+Use one server root per project. Paths are confined to that root, including real-path checks for symlinks. Test execution runs the checked artifact in a temporary directory under the configured root. It receives only a loopback host and an ephemeral port setting. Its process is killed after 30 seconds. The compiler does not sandbox application code. For untrusted projects, leave runs and writes disabled and isolate the environment.
 
 ## Constrained generation
 
-`brin grammar --signature "fn inc(x: Int) -> Int"` emits a GBNF grammar consumable by llama.cpp. It restricts a model to a single signature, a subset of scalar/list expressions, statements and selected prelude free functions. It is intended for small helper synthesis. It omits module syntax, effects, records and network primitives. Grammar compliance does not prove that values, scopes or algorithms are correct. Always check and run tests. [The benchmark](benchmarks.md) includes the observed effect and failures on the local model.
+`brin grammar --signature "fn inc(x: Int) -> Int"` emits a GBNF grammar consumable by llama.cpp. It restricts a model to a single signature, a subset of scalar/list expressions, statements and selected prelude free functions. It is intended for small helper synthesis. It omits module syntax, effects, records and network primitives. Add `--typed` for a narrower expression grammar, or pass `typed: true` to `brin_grammar`. The Blood parser checks the signature. It can take up to 16 parameters of type `Int`, `Text`, `Bool` and `List[Int]`. Result-specific rules permit nested branches, references to parameters and relevant prelude operations, including simple list predicates. This profile omits reassignment, loops, arbitrary variables and long integer literals. Grammar compliance does not prove that values, scopes or algorithms are correct. Always check and run tests. [The benchmark](benchmarks.md) includes the observed effect and failures on the local model.

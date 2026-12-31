@@ -39,6 +39,11 @@ fn compile(input: Input) -> Output {
     out.ok = out.diagnostics.is_empty()
     if out.ok && input.action == "lint" { lints(tree, checker, mut out) }
     if out.ok && input.action == "emit" { out.code = emit_program(tree, checker, input) }
+    if out.ok && input.action == "native" {
+        out.code = emit_native(tree, checker, input) catch {
+            err => { out.ok = false; out.diagnostics.push(err.clone()); "" }
+        }
+    }
     if input.action == "ast" || input.action == "parse" {
         out.nodes = move tree.nodes
         out.facts = move checker.facts

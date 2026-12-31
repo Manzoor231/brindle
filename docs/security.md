@@ -1,12 +1,12 @@
 # Security and deployment boundaries
 
-**Status: experimental developer build.** Use synthetic data and trusted local projects. Testing covers the included fixtures and local Linux environment. There has been no independent security review, long-duration production soak, or cross-platform compatibility certification.
+**Experimental developer build.** Use synthetic data and trusted local projects. Testing covers the included fixtures and local Linux environment. There has been no independent security review, long-duration production soak, or cross-platform compatibility certification.
 
 ## Trust boundaries
 
 * The Blood 0.0.28 compiler and its runtime are early pre-alpha. The upstream [security policy](https://github.com/anomalyco/blood/blob/43c7aae77bef70bac5f6d33d07cf5c41faaf55b6/.github/SECURITY.md) documents ownership-checker gaps. Use official checksummed releases. Keep caches private. Do not process arbitrary untrusted projects in a privileged compiler service.
 * The source language has no raw-pointer access, eval or free-form native import. The project loader grants native declarations only to bundled library sources. The internal JSON API is for trusted tooling. Its caller supplies the source trust bit and can bypass CLI policy. Never expose the compiler subprocess as a raw network endpoint.
-* The JS runtime, Node, SQLite, the bundled WebSocket implementation and the machine running them are trusted. A local package can call ordinary I/O operations. A content hash proves agreement with the lock, not the publisher's identity. Review the dependency, its lock changes and its effects before running it.
+* The JS runtime, Node, SQLite, the bundled WebSocket implementation and the machine running them are trusted. A local package can call ordinary I/O operations. A content hash verifies agreement with the lock. It does not authenticate a publisher. Review the dependency, its lock changes and its effects before running it.
 * MCP starts with inspection and preview functionality. `--write` enables project creation and applying changes. `--allow-run` enables local test execution. Use narrowly scoped project roots and a dedicated account or disposable container. These switches do not constitute OS sandboxing. Keep the inspector and LSP on local stdio/loopback.
 * A compiled service inherits its process environment. Do not share unnecessary credentials. Only configured setting names are readable through `io.setting`. Hidden values can still influence secret comparisons. Never run untrusted code with real credentials.
 
@@ -21,7 +21,8 @@
 
 ## Known limitations
 
-* JSON objects currently use last-key-wins parsing for duplicate names. Number syntax is deliberately narrower than OpenAPI's mathematical integer type. Endpoints expecting strict canonical JSON need additional rejection of duplicate names. Content negotiation supports UTF-8 JSON, plain text, SSE and text socket frames.
+* The decoder rejects duplicate JSON object members, non-decimal integer syntax and ill-formed strings. Numeric syntax is deliberately narrower than OpenAPI’s mathematical integer type. It does not enforce a canonical serialization order or Unicode normalization. Content negotiation supports UTF-8 JSON, plain text, SSE and text socket frames.
+* The native backend shares the pre-alpha Blood runtime. It is limited to synchronous helpers and does not implement Brook transport. Trap messages on the native backend come from Blood.
 * Per-request and per-frame limits guard specific inputs. There is no general deadline, CPU metering, cancellation propagation, total heap limit or fairness guarantee. CPU-intensive loops block request progress. The server bounds live connections and concurrent dispatches. That is not equivalent to per-client throttling.
 * Some protocol-level errors and post-upgrade failures cannot use the same envelope as an ordinary controller error. Automatic OpenAPI generation covers typed HTTP operations and the base status for raw ones. A production gateway may need to supply additional protocol policy.
 * Database transactions must use their leased connection. A failing rollback, native driver crash or resource exhaustion can leave the pool degraded. There is no automatic connection replacement, cross-process cache invalidation or distributed failover. Migrations assume trusted SQL without transaction-control statements.

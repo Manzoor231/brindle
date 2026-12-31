@@ -22,6 +22,8 @@ const help = [
   '  brin pkg add NAME FILE.brin | install | list | verify | remove NAME',
   '  brin check|ast|build|run|debug|test [FILE or DIRECTORY] [--json]',
   '  brin build FILE -o server.mjs [--no-map]',
+  '  brin build FILE --target blood -o main.blood',
+  '  brin check|build|run FILE --target native [--dev] [-o program]',
   '  brin run FILE -- ARGS...',
   '  brin debug FILE [--inspect]',
   '  brin test FILE [--json]'
@@ -34,8 +36,8 @@ export function parseArgs(args) {
   for (let i = 0; i < args.length; i++) {
     const x = args[i]
     if (x === '--') { rest = args.slice(i + 1); break }
-    if (['--json','--allow-run','--api','--inspect','--write','--check','--apply','--public','--no-map','--typed'].includes(x)) flags[x.slice(2)] = true
-    else if (['-o','--signature','--out','--node','--replace','--revision','--name','--root','--symbol'].includes(x)) {
+    if (['--json','--allow-run','--api','--inspect','--write','--check','--apply','--public','--no-map','--typed','--dev'].includes(x)) flags[x.slice(2)] = true
+    else if (['-o','--signature','--out','--node','--replace','--revision','--name','--root','--symbol','--target'].includes(x)) {
       if (i + 1 === args.length) throw Error('Missing value for ' + x)
       flags[x === '-o' ? 'out' : x.slice(2)] = args[++i]
     } else if (x.startsWith('-')) throw Error('Unknown option: ' + x)
@@ -95,6 +97,11 @@ export async function main(argv) {
   if (cmd === '--version' || cmd === 'version') { console.log('brin 0.1.0'); return 0 }
   const {positional, flags, rest} = parseArgs(args)
   const [path] = positional
+  const target = flags.target ?? 'node'
+  if (!['node','native','blood'].includes(target)) throw Error('Unknown build target ' + target)
+  if (target==='blood' && cmd!=='build' || target==='native' && !['check','run','build'].includes(cmd))
+    throw Error('Use build --target blood, or check/run/build --target native')
+  if (flags.dev && target!=='native') throw Error('--dev is for --target native')
   if (cmd === 'new') {
     const result = create(path,flags.api)
     console.log(flags.json ? JSON.stringify(result) : 'Created ' + result.path)
@@ -143,7 +150,7 @@ export async function main(argv) {
   if (!['ast','build','check','run','test','debug'].includes(cmd)) throw Error('Unknown command: ' + cmd)
   if (positional.length > 1) throw Error('Use -- before program arguments')
   const entry = findEntry(path)
-  const action = cmd === 'check' || cmd === 'ast' ? cmd : 'emit'
+  const action = target!=='node' ? 'native' : cmd === 'check' || cmd === 'ast' ? cmd : 'emit'
   const { input, output } = analyze(entry, action, { tests: cmd === 'test' })
   if (cmd === 'ast') {
     console.log(JSON.stringify(output))
@@ -153,6 +160,7 @@ export async function main(argv) {
     report(output, flags.json)
     return output.ok ? 0 : 1
   }
+  if (target!=='node') return (await import('./native.mjs')).nativeCommand(cmd,entry,input,output,flags,rest)
   const save = cmd === 'build'
   const file = save ? resolve(flags.out ?? join(dirname(entry), '.brindle', input.entry + '.mjs'))
     : join(dirname(entry), '.brindle', cmd + '-' + randomUUID() + '.mjs')

@@ -1,6 +1,6 @@
 # Brindle 0.1 language reference
 
-Brindle is a small, statically typed application language. Its default artifact is an executable Node 24 ES module. Files end in `.brin`. Each file names a module. The compiler checks all reachable modules and all function and test bodies before emitting an application.
+Brindle is a small, statically typed application language. Its default artifact is an executable Node 24 ES module. The [experimental native target](native.md) supports a synchronous subset. Files end in `.brin`. Each file names a module. The compiler checks all reachable modules and all function and test bodies before emitting an application.
 
 ## Reading a program
 
@@ -45,7 +45,7 @@ statement   = ("let" | "var") name [ ":" type ] "=" expr
             | "return" [ expr ] | "fail" expr | "assert" expr
             | "break" | "continue"
             | conditional | "while" expr block | "for" name "in" expr block
-            | "try" block "catch" name block
+            | "try" block ( "catch" name block [ "finally" block ] | "finally" block )
             | expr ;
 conditional = "if" expr block [ "else" (block | conditional) ] ;
 expr        = unary { binaryOp unary } ;
@@ -75,7 +75,8 @@ The standard library can use a restricted `native` declaration without a body. U
 | `Bool` | `true` or `false`. Conditions require `Bool` explicitly. |
 | `Text` | Unicode string. `length` counts code points, `bytes` counts UTF-8 bytes, `slice` operates on code points. Lexicographic ordering uses UTF-16 code units on this backend. |
 | `Unit` | Empty result. A standalone expression statement must produce Unit. Bind or return other results. |
-| `List[T]` | Homogeneous list. `append` and `concat` return new lists. `for` reads elements in order. |
+| `List[T]` | Homogeneous list. `append` and `concat` return new lists. Use `builder` and `snapshot` in large loops. `for` reads elements in order. |
+| `Builder[T]` | Mutable, append-only buffer. `push` affects aliases. `snapshot` makes a shallow copy as a list, independent of later pushes. |
 | `Table[T]` | Mutable, insertion-ordered map of text keys to T. `put` and `remove` affect aliases. `keys` returns a snapshot. `lookup` fails on absence. |
 | `Channel[T]` | Bounded FIFO. `send` and `receive` suspend. Close releases pending waiters and permits committed values to drain. |
 | `Fn[A,R]`, `Throws[A,R]` | Infallible and fallible synchronous functions. All parameters precede the final result type. `Fn[R]` has no parameters. |
@@ -111,7 +112,7 @@ Type variables are bound by declaration identity. The checker uses the expected 
 
 ### JSON boundary
 
-`encode[T]`, `decode[T]` and `schema[T]` share a type descriptor. Wire data may contain only text, integers, booleans, lists and finite nominal records composed of these values. The compiler rejects recursive wire shapes, handles, functions, mutable tables and unconstrained generic wire parameters. There is a traversal budget for very large shapes. Decoding checks field presence, unknown fields, safe integer range, decimal integer syntax and well-formed text. JSON object parsing currently follows the host parser's last-key behavior for duplicates. Use a gateway that rejects duplicate names for protocols requiring canonical JSON.
+`encode[T]`, `decode[T]` and `schema[T]` share a type descriptor. Wire data may contain only text, integers, booleans, lists and finite nominal records composed of these values. The compiler rejects recursive wire shapes, handles, functions, mutable tables and unconstrained generic wire parameters. There is a traversal budget for very large shapes. Decoding checks field presence, unknown fields, safe integer range, decimal integer syntax and well-formed text. Decoding rejects duplicate names within one object, including those spelled with equivalent JSON escapes. No Unicode normalization is implied.
 
 ## Errors and control flow
 
@@ -132,6 +133,8 @@ fn read_limit(s: Text) -> Int {
   }
 }
 ```
+
+A `finally` block runs on ordinary completion, return, failure, loop exit and thrown runtime exceptions. It can suspend in an async function. It cannot return or jump to an enclosing loop. Cleanup failures can replace an earlier outcome. A `try` with only `finally` preserves the enclosing failure permissions. Forced process termination may bypass cleanup.
 
 The JavaScript backend uses a private failure class and unwraps it at a checked catch. Integer overflow, an assertion failure or an internal runtime invariant violation is a trap. A trap cannot be caught as a Brindle `Error`. Tests report traps, a top-level trap exits nonzero, and the HTTP boundary suppresses implementation details in a failed response. Validate untrusted arithmetic inputs before computing. Typed errors currently have free-form codes, so exhaustive matching by code is an application responsibility.
 
@@ -155,11 +158,11 @@ test "joined tasks" {
 }
 ```
 
-A concurrent group accepts 1 through 64 direct async calls with the same result and failure mode. Its value is a list in source order. The group waits for all members even on failure. If several fail, the earliest failing source position wins. There is no detached task syntax. A blocked channel operation can still prevent completion. Capacity is 1 through 65,536. The host rejects more than 4,096 queued readers or writers. Captured mutable state can change across `await`. Use database transactions and invalidate cache entries after committed writes. No synchronization or parallelism is implied by an ordinary function call.
+A concurrent group accepts 1 through 64 direct async calls with one common result type. Add `?` to the group once if any member can fail. Infallible and fallible calls may share a group. Its value is a list in source order. The group waits for all members even on failure. If several fail, the earliest failing source position wins. There is no detached task syntax. A blocked channel operation can still prevent completion. Capacity is 1 through 65,536. The host rejects more than 4,096 queued readers or writers. Captured mutable state can change across `await`. Use database transactions and invalidate cache entries after committed writes. No synchronization or parallelism is implied by an ordinary function call.
 
 ## Modules, tests and entry
 
-`use notes` imports a sibling `notes.brin`, locked local dependency or standard module. Access exported items with `notes.create`. The prelude is implicit. Names are collected before function bodies are checked, so same-project references can be mutually recursive. Standard module names take priority. There are no wildcard exports, module initializer statements or build scripts.
+`use notes` imports a sibling `notes.brin`, locked local dependency or standard module. Access exported items with `notes.create`. The prelude is implicit. Names are collected before function bodies are checked, so same-project references can be mutually recursive. Bundled module names are reserved by the resolver. There are no wildcard exports, module initializer statements or build scripts.
 
 A runnable entry must have a non-generic, zero-parameter `main` returning `Unit`. It may be async or fallible. Libraries can be checked without an entry. Tests are named blocks with implicit async and failure support. `brin test FILE` runs tests declared in that file and fails on zero tests. Run dependency tests explicitly. The harness stops each failing test independently and emits a JSON summary.
 
