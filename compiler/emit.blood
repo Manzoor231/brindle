@@ -156,15 +156,43 @@ fn emit_block(tree: Tree, c: Checker, id: u64) -> str {
     move code
 }
 
+// Functions have no top-level initializers. Follow resolved references,
+// including functions stored in records or passed to higher-order calls.
+// An explicit worklist bounds stack use for deep and recursive call graphs.
+fn live_functions(tree: Tree, c: Checker, input: Input) -> Vec<bool> {
+    let live = Vec.filled(tree.nodes.len(), false)
+    let pending: Vec<u64> = []
+    if input.tests {
+        for root in tree.roots {
+            if tree.nodes[root].text != input.entry { continue }
+            for id in tree.nodes[root].kids {
+                if tree.nodes[id].tag == "test" { pending.push(id) }
+            }
+        }
+    } else {
+        pending.push(c.symbols.get("${input.entry}.main") ?? 0)
+    }
+    while !pending.is_empty() {
+        let id = pending.pop() ?? break
+        if id == 0 || live[id] { continue }
+        live[id] = true
+        for child in tree.nodes[id].kids { pending.push(child) }
+        let target = c.facts[id].target
+        if target != 0 && tree.nodes[target].tag == "fn" { pending.push(target) }
+    }
+    move live
+}
+
 fn emit_program(tree: Tree, c: Checker, input: Input) -> str {
     let code = "\nasync function __brindle(_host){\nconst _defs=Object.create(null);\nconst _rt=_host(_defs);\n"
+    let live = live_functions(tree, c, input)
     let tests: Vec<str> = []
     for root in tree.roots {
         for id in tree.nodes[root].kids {
             let n = tree.nodes[id]
             if n.tag == "type" {
                 code.push(emit_record(tree, c, id))
-            } else if n.tag == "fn" {
+            } else if n.tag == "fn" && live[id] {
                 if n.native {
                     code.push("const _v$id=_rt[${quoted(tree.qualified(id))}];\n")
                 } else {

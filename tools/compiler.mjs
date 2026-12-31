@@ -151,7 +151,8 @@ function vlq(value) {
 // embedded in the binary. Node's --enable-source-maps remaps stack frames.
 export function artifact(input, output) {
   if (!output.ok || !output.code) throw Error('Build needs a successfully checked entry')
-  const host = readFileSync(join(root, '.build/host.mjs'), 'utf8')
+  const io = input.sources.some(f => f.trusted && f.name === 'io')
+  const host = readFileSync(join(root, '.build', io ? 'host.mjs' : 'pure.mjs'), 'utf8')
   let last = [0,0,0]
   const lines = (host + output.code).split('\n')
   const mappings = lines.map((line, idx) => {

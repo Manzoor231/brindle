@@ -91,3 +91,19 @@ test('fresh project builds outside the source tree', t => {
   assert.equal(d.status,1)
   assert.match(JSON.parse(d.stderr).stack,/main\.brin:2:/)
 })
+test('emission follows first-class and recursive functions and checks dead bodies', () => {
+  const program = [
+    'fn odd(n: Int) -> Bool { if n == 0 { false } else { even(n - 1) } }',
+    'fn even(n: Int) -> Bool { if n == 0 { true } else { odd(n - 1) } }',
+    'fn dead() { print("unused-statement") }',
+    'fn main() { let ok = even; assert ok(8) }',
+    'test "entry" { dead() }'
+  ].join('\n')
+  const r = check(program,'emit')
+  assert.equal(r.ok,true,JSON.stringify(r.diagnostics))
+  assert.doesNotMatch(r.code,/unused-statement|core\.print/)
+  const p = compiler({action:'emit',entry:'main',tests:true,sources:[{name:'main',path:'main.brin',source:program},core]})
+  assert.match(p.code,/unused-statement/)
+  assert.match(p.code,/core\.print/)
+  assert.equal(check(program.replace('"unused-statement"','false'),'emit').ok, false)
+})

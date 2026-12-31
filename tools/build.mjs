@@ -26,16 +26,19 @@ if (!flags.includes('--host-only')) {
   blood('build', ...(flags.includes('--dev') ? ['--dev'] : []), '-o', join(output, 'brinc.next'))
   renameSync(join(output,'brinc.next'), join(output,'brinc'))
 }
-const result = await build({
-  absWorkingDir: root, entryPoints: ['runtime/host.mjs'], bundle: true,
-  format: 'esm', platform: 'node', target: 'node24', write: false,
-  // Keep the emitted artifact independent of the consumer's node_modules.
-  define: {'process.env.WS_NO_BUFFER_UTIL':'"1"', 'process.env.WS_NO_UTF_8_VALIDATE':'"1"'},
-  external: ['bufferutil','utf-8-validate'],
-  banner: { js: 'import {createRequire as _brinRequire} from "node:module";const require=_brinRequire(import.meta.url);' }
-})
-const host = result.outputFiles[0].text
-if (!host.includes('function startBrindle(')) throw Error('Runtime entrypoint renamed')
-const notice = readFileSync(join(root, 'node_modules/ws/LICENSE'), 'utf8').replaceAll('*/', '* /')
-writeFileSync(join(output,'host.mjs'), '/* ws license\n' + notice + '\n*/\n' + host)
-console.log('Prepared .build/brinc and .build/host.mjs')
+for (const name of ['pure', 'host']) {
+  const result = await build({
+    absWorkingDir: root, entryPoints: ['runtime/' + name + '.mjs'], bundle: true,
+    format: 'esm', platform: 'node', target: 'node24', write: false,
+    // Keep the emitted artifact independent of the consumer's node_modules.
+    define: {'process.env.WS_NO_BUFFER_UTIL':'"1"', 'process.env.WS_NO_UTF_8_VALIDATE':'"1"'},
+    external: ['bufferutil','utf-8-validate'],
+    banner: name === 'host' ? { js: 'import {createRequire as _brinRequire} from "node:module";const require=_brinRequire(import.meta.url);' } : {}
+  })
+  const host = result.outputFiles[0].text
+  if (!host.includes('function startBrindle(')) throw Error('Runtime entrypoint renamed')
+  const notice = name === 'host' ?
+    '/* ws license\n' + readFileSync(join(root, 'node_modules/ws/LICENSE'), 'utf8').replaceAll('*/', '* /') + '\n*/\n' : ''
+  writeFileSync(join(output, name + '.mjs'), notice + host)
+}
+console.log('Prepared .build/brinc, .build/pure.mjs and .build/host.mjs')
