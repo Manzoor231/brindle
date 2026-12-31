@@ -10,7 +10,7 @@ const literal = value => JSON.stringify(value)
 const allowed = ['abs','min','max','show','lower','upper','trim','length','starts','ends','contains','size',
   'sum','any','every','count_if','map','filter','append','concat']
 
-export function typedGrammar(signature) {
+export function typedGrammar(signature, {bounded=true}={}) {
   const sig = signature?.trim()
   if (!sig || sig.length > 512 || !/^fn [A-Za-z_]\w*\([A-Za-z0-9_,: \[\]]*\) *-> *[A-Za-z][A-Za-z0-9_ \[\]]*$/.test(sig))
     throw Error('Use a non-generic signature such as fn fee(value: Int) -> Int')
@@ -88,8 +88,10 @@ export function typedGrammar(signature) {
     'string ::= "\\"" ([^"\\\\\\x00-\\x1f] | "\\\\" ["\\\\/bfnrt])* "\\""',
     'comma ::= sp "," sp',
     'semi ::= ";"',
-    'sp ::= [ \\t]*',
-    'pad ::= [ \\t\\r\\n]*',
+    // An unbounded whitespace loop can consume the entire decoding budget.
+    // The original profile is retained only for reproducing the frozen trial.
+    'sp ::= [ \\t]' + (bounded ? '{0,4}' : '*'),
+    'pad ::= [ \\t\\r\\n]' + (bounded ? '{0,16}' : '*'),
     ''
   ].join('\n')
 }

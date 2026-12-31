@@ -21,7 +21,10 @@ for (const task of tasks) {
     const options = {}
     if (process.env.CONSTRAIN) {
       const sig = input.match(/Required signature: (.*)/)[1]
-      options.grammar = await llama.createGrammar({grammar:(process.env.CONSTRAIN==='typed'?typedGrammar:grammar)(sig)})
+      const profile = process.env.CONSTRAIN
+      if (!['1','typed','bounded'].includes(profile)) throw Error('Unknown grammar profile')
+      const rules = profile==='1' ? grammar(sig) : typedGrammar(sig,{bounded:profile==='bounded'})
+      options.grammar = await llama.createGrammar({grammar:rules})
     }
     const start = performance.now()
     const output = await session.prompt(input, { ...options, temperature: 0, seed: 993, maxTokens: 256 })

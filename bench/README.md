@@ -51,6 +51,8 @@ BACKEND=1 node generate.mjs "$MODEL" ../runs/backend.jsonl
 BACKEND=1 CONSTRAIN=typed node generate.mjs "$MODEL" ../runs/typed.jsonl
 ```
 
+The command with `CONSTRAIN=typed` reproduces the frozen profile with unbounded whitespace. Use `CONSTRAIN=bounded` to exercise the revised CLI profile with whitespace limits. Keep results from these runs separate. The change was made after observing a truncated answer in the original task set.
+
 Each model call starts with a fresh context, CPU inference on two threads, a 2,048-token context, temperature zero, seed 993 and a 256-token output limit. Within a task pair the order alternates by task number. Different binaries, CPUs and sampling implementations can yield different outputs. No external API, hidden test examples, corrective prompts or syntax repairs assist generation. A complete pair of Markdown fences is removed before compilation. Responses that are truncated, wrong or uncompilable stay in the denominator.
 
 [The evaluator](ai/score.mjs) appends a type assignment and test harness. It compiles Brindle against the prelude or TypeScript in strict mode without imports. It evaluates the resulting code in isolated QuickJS WebAssembly contexts with a 16 MiB heap limit, a 512 KiB stack limit and a 500 ms interrupt budget. Tests use only the pure language subset. Brindle's regular Node backend and I/O drivers are not exercised by this evaluation. Do not use the evaluator as a general hostile-code sandbox.

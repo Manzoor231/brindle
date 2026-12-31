@@ -12,6 +12,10 @@ for (const [sig,ok,bad] of [
  const g=await llama.createGrammar({grammar:typedGrammar(sig)})
  assert.equal(g._testText(sig+' { '+ok+' }'),true,sig)
  assert.equal(g._testText(sig+' { '+bad+' }'),false,sig)
+ assert.equal(g._testText(sig+' {\n    '+ok+'\n}'),true,sig)
+ assert.equal(g._testText(sig+' { '+ok+' '.repeat(64)+'}'),false,sig)
+ const original=await llama.createGrammar({grammar:typedGrammar(sig,{bounded:false})})
+ assert.equal(original._testText(sig+' { '+ok+' '.repeat(64)+'}'),true,sig)
  console.log('accepted and rejected expected forms',sig)
 }
 await llama.dispose()
