@@ -1,0 +1,7 @@
+namespace probe
+priv fn take(move name: str) -> str { move name }
+priv fn broken() -> str {
+    let v = "word"
+    let _ = take(move v)
+    v
+}

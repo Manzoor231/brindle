@@ -1,0 +1,9 @@
+namespace probe
+
+priv fn first(items: Vec<i64>) -> i64 fails { NotFound } {
+    items.get(0)?
+}
+
+priv fn broken() -> i64 {
+    first([1])
+}

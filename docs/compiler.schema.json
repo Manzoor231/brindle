@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Brindle compiler response",
+  "type": "object",
+  "required": ["version", "ok", "files", "diagnostics"],
+  "properties": {
+    "version": { "const": 1 },
+    "ok": { "type": "boolean" },
+    "files": { "type": "array", "items": { "type": "string" } },
+    "revision": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "diagnostics": { "type": "array", "items": { "$ref": "#/$defs/diagnostic" } },
+    "roots": { "type": "array", "items": { "$ref": "#/$defs/index" } },
+    "nodes": { "type": "array", "items": { "$ref": "#/$defs/node" } },
+    "facts": { "type": "array", "items": { "$ref": "#/$defs/fact" } },
+    "code": { "type": "string" },
+    "formatted": { "type": "array", "items": { "type": "string" } },
+    "imports": { "type": "array", "items": { "type": "array", "items": { "type": "string" } } }
+  },
+  "$defs": {
+    "index": { "type": "integer", "minimum": 0 },
+    "point": {
+      "type": "object", "required": ["offset", "line", "column"],
+      "properties": {
+        "offset": { "$ref": "#/$defs/index", "description": "UTF-8 byte offset" },
+        "line": { "type": "integer", "minimum": 1 },
+        "column": { "type": "integer", "minimum": 1, "description": "One-based UTF-16 column" }
+      }
+    },
+    "span": {
+      "type": "object", "required": ["file", "start", "end"],
+      "properties": {
+        "file": { "$ref": "#/$defs/index" },
+        "start": { "$ref": "#/$defs/point" },
+        "end": { "$ref": "#/$defs/point" }
+      }
+    },
+    "edit": {
+      "type": "object", "required": ["span", "text"],
+      "properties": { "span": { "$ref": "#/$defs/span" }, "text": { "type": "string" } }
+    },
+    "diagnostic": {
+      "type": "object", "required": ["code","severity","span","message","hint","fix"],
+      "properties": {
+        "code": { "type": "string", "pattern": "^[A-Z][0-9]{3}$" },
+        "severity": { "enum": ["error","warning"] },
+        "span": { "$ref": "#/$defs/span" },
+        "message": { "type": "string" },
+        "hint": { "type": "string" },
+        "fix": { "anyOf": [ { "type": "null" }, { "$ref": "#/$defs/edit" } ] }
+      }
+    },
+    "node": {
+      "type": "object", "required": ["tag","text","site","span","kids"],
+      "properties": {
+        "tag": { "type":"string" },
+        "text": { "type":"string" },
+        "site": { "$ref":"#/$defs/span" },
+        "span": { "$ref":"#/$defs/span" },
+        "kids": { "type":"array", "items": { "$ref":"#/$defs/index" } },
+        "exposed": { "type":"boolean" },
+        "native": { "type":"boolean" },
+        "is_async": { "type":"boolean" },
+        "throws": { "type":"boolean" },
+        "json_bound": { "type":"boolean" },
+        "terminated": { "type":"boolean" },
+        "operator": { "type":"string" }
+      }
+    },
+    "fact": {
+      "type":"object", "required":["ty","target","args"],
+      "properties": {
+        "ty": { "type":"string" },
+        "target": { "$ref":"#/$defs/index" },
+        "args": { "type":"array", "items": { "type":"string" } }
+      }
+    }
+  }
+}
