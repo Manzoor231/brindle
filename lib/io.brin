@@ -1,0 +1,34 @@
+// Typed OS and transport primitives. Brook owns routing and HTTP policy.
+pub type Head {
+  method: Text,
+  path: Text,
+  query: Table[Text],
+  headers: Table[Text],
+  upgrade: Bool,
+  id: Text
+}
+
+pub native async fn listen(port: Int, handler: Job[Exchange, Unit])!
+pub native fn head(x: Exchange) -> Head
+pub native async fn read_body(x: Exchange, limit: Int) -> Text!
+pub native fn begin(x: Exchange, status: Int, headers: Table[Text])!
+pub native async fn write(x: Exchange, chunk: Text)!
+pub native fn end(x: Exchange)!
+pub native fn started(x: Exchange) -> Bool
+pub native fn decode_part(encoded: Text) -> Text!
+pub native fn encode_part(part: Text) -> Text
+pub native async fn upgrade(x: Exchange) -> Socket!
+pub native async fn read_frame(socket: Socket) -> Text!
+pub native async fn write_frame(socket: Socket, text: Text)!
+pub native fn close_socket(socket: Socket)
+pub native fn setting(key: Text, fallback: Text) -> Text
+pub native fn secret_matches(key: Text, presented: Text) -> Bool
+pub native fn log(line: Text)
+pub native fn checksum(text: Text) -> Text
+pub native async fn read_file(name: Text) -> Text!
+pub native async fn write_file(name: Text, data: Text)!
+pub native async fn open_db(name: Text) -> Connection!
+pub native async fn close_db(db: Connection)!
+pub native async fn sql_script(db: Connection, script: Text)!
+pub native async fn sql_run(db: Connection, sql: Text, args: List[Text]) -> Int!
+pub native async fn sql_rows(db: Connection, sql: Text, args: List[Text]) -> Text!

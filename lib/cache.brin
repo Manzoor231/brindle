@@ -1,0 +1,72 @@
+// Process-local, bounded TTL cache. Keys are ordered by last access.
+type Item[T] { value: T, expires: Int }
+pub type Cache[T] { items: Table[Item[T]], limit: Int, ttl: Int, epoch: Table[Int] }
+
+pub fn create[T](limit: Int, ttl_ms: Int) -> Cache[T]! {
+  if limit < 1 || limit > 100000 || ttl_ms < 1 || ttl_ms > 86400000 {
+    fail Error(code: "config", message: "Check cache capacity and TTL")
+  }
+  let epoch = table[Int]()
+  put(epoch, "version", 0)
+  return Cache(items: table[Item[T]](), limit: limit, ttl: ttl_ms, epoch: epoch)
+}
+
+pub fn invalidate[T](cache: Cache[T], key: Text) {
+  remove(cache.items, key)
+  let current = get_or(cache.epoch, "version", 0)
+  put(cache.epoch, "version", current + 1)
+}
+
+pub fn store[T](cache: Cache[T], key: Text, value: T)! {
+  invalidate(cache, key)
+  if count(cache.items) >= cache.limit {
+    remove(cache.items, at(keys(cache.items), 0)?)
+  }
+  put(cache.items, key, Item(value: value, expires: now_ms() + cache.ttl))
+}
+
+pub fn get[T](cache: Cache[T], key: Text) -> T! {
+  let item = lookup(cache.items, key)?
+  remove(cache.items, key)
+  if item.expires <= now_ms() {
+    fail Error(code: "missing", message: "Expired cache entry")
+  }
+  put(cache.items, key, item)
+  return item.value
+}
+
+pub async fn fetch[T](cache: Cache[T], key: Text, load: Job[T]) -> T! {
+  try {
+    return get(cache, key)?
+  } catch e {
+    if e.code != "missing" {
+      fail e
+    }
+  }
+  let start = lookup(cache.epoch, "version")?
+  let value = await load()?
+  if start == lookup(cache.epoch, "version")? {
+    store(cache, key, value)?
+  }
+  return value
+}
+
+test "recently read items survive eviction" {
+  let c = create[Int](2, 60000)?
+  store(c, "a", 1)?
+  store(c, "b", 2)?
+  assert get(c, "a")? == 1
+  store(c, "c", 3)?
+  assert !has(c.items, "b")
+  assert get(c, "a")? == 1
+}
+
+test "invalidated loads cannot refill stale data" {
+  let c = create[Int](2, 60000)?
+  let load = async fn() -> Int! {
+    invalidate(c, "x")
+    return 3
+  }
+  assert await fetch(c, "x", load)? == 3
+  assert !has(c.items, "x")
+}

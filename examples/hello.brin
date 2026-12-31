@@ -1,0 +1,25 @@
+use brook
+use io
+
+type Message { greeting: Text }
+type Person { name: Text }
+
+async fn hello(req: brook.Request) -> Message! {
+  return Message(greeting: "Hello, " + brook.param(req, "name")?)
+}
+
+async fn welcome(req: brook.Request, person: Person) -> Message! {
+  return Message(greeting: "Welcome, " + person.name)
+}
+
+async fn main()! {
+  let api = brook.app()
+  brook.get(api, "/hello/:name", hello)?
+  brook.post(api, "/welcome", welcome)?
+  brook.docs(api, "Greetings", "1.0.0")?
+  await brook.listen(api, parse_int(io.setting("BRIN_PORT", "3000"))?)?
+}
+
+test "serialize a greeting" {
+  assert encode(Message(greeting: "Hi")) == "{\"greeting\":\"Hi\"}"
+}

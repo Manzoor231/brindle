@@ -1,0 +1,563 @@
+// Brook 0.1. Routes, middleware and transport policy are ordinary Brindle.
+use io
+
+pub type Request {
+  exchange: Exchange,
+  method: Text,
+  path: Text,
+  pattern: Text,
+  params: Table[Text],
+  query: Table[Text],
+  headers: Table[Text],
+  state: Table[Text],
+  id: Text
+}
+
+pub type Reply { status: Int, media: Text, body: Text, headers: Table[Text] }
+
+type Route {
+  method: Text,
+  pattern: Text,
+  parts: List[Text],
+  handler: Job[Request, Reply],
+  input: Text,
+  output: Text,
+  status: Int
+}
+
+pub type App {
+  routes: Table[Route],
+  dynamic: Table[Route],
+  before_hooks: Table[Job[Request, Unit]],
+  after_hooks: Table[Job[Request, Reply, Reply]],
+  credentials: Table[Text],
+  roles: Table[Text]
+}
+
+type Access { kind: Text, id: Text, method: Text, route: Text, status: Int, ms: Int }
+type Problem { error: Text, message: Text, request_id: Text }
+
+pub fn app() -> App {
+  return App(
+    routes: table[Route](),
+    dynamic: table[Route](),
+    before_hooks: table[Job[Request, Unit]](),
+    after_hooks: table[Job[Request, Reply, Reply]](),
+    credentials: table[Text](),
+    roles: table[Text]()
+  )
+}
+
+pub fn reply(status: Int, media: Text, body: Text) -> Reply {
+  return Reply(status: status, media: media, body: body, headers: table[Text]())
+}
+
+pub fn text(status: Int, value: Text) -> Reply {
+  return reply(status, "text/plain; charset=utf-8", value)
+}
+
+pub fn json[T: Json](status: Int, value: T) -> Reply {
+  return reply(status, "application/json; charset=utf-8", encode(value))
+}
+
+pub fn empty() -> Reply {
+  return reply(204, "text/plain", "")
+}
+
+pub fn param(req: Request, key: Text) -> Text! {
+  return lookup(req.params, key)?
+}
+
+pub fn header(req: Request, name: Text) -> Text {
+  return get_or(req.headers, lower(name), "")
+}
+
+pub fn query(req: Request, name: Text, fallback: Text) -> Text {
+  return get_or(req.query, name, fallback)
+}
+
+pub fn before(app: App, name: Text, middleware: Job[Request, Unit])! {
+  if has(app.before_hooks, name) {
+    fail Error(code: "duplicate", message: "Duplicate middleware")
+  }
+  put(app.before_hooks, name, middleware)
+}
+
+pub fn after(app: App, name: Text, middleware: Job[Request, Reply, Reply])! {
+  if has(app.after_hooks, name) {
+    fail Error(code: "duplicate", message: "Duplicate middleware")
+  }
+  put(app.after_hooks, name, middleware)
+}
+
+// Role names map to environment variable names, never to embedded secrets.
+pub fn credential(app: App, role: Text, env: Text)! {
+  if role == "" || !starts(env, "BRIN_TOKEN_") || has(app.credentials, role) {
+    fail Error(code: "config", message: "Invalid or duplicate credential")
+  }
+  put(app.credentials, role, env)
+}
+
+fn route_key(method: Text, path: Text) -> Text {
+  return method + " " + path
+}
+
+pub fn protect(app: App, method: Text, pattern: Text, role: Text)! {
+  let key = route_key(method, pattern)
+  if !has(app.routes, key) || !has(app.credentials, role) || has(app.roles, key) {
+    fail Error(code: "config", message: "Unknown route or role, or duplicate protection")
+  }
+  put(app.roles, key, role)
+}
+
+fn authorize(app: App, req: Request)! {
+  let key = route_key(req.method, req.pattern)
+  if !has(app.roles, key) {
+    return
+  }
+  let needed = lookup(app.roles, key)?
+  let value = header(req, "authorization")
+  var known = false
+  if starts(value, "Bearer ") {
+    let token = slice(value, 7, length(value))?
+    for role in keys(app.credentials) {
+      if io.secret_matches(lookup(app.credentials, role)?, token) {
+        known = true
+        if role == needed {
+          put(req.state, "role", role)
+          return
+        }
+      }
+    }
+  }
+  if known {
+    fail Error(code: "forbidden", message: "Insufficient permission")
+  }
+  fail Error(code: "unauthorized", message: "Bearer token required")
+}
+
+fn parts(path: Text, pattern: Bool) -> List[Text]! {
+  if path == "/" {
+    return []
+  }
+  if !starts(path, "/") || ends(path, "/") || contains(path, "//") || bytes(path) > 4096 {
+    fail Error(code: "invalid", message: "Invalid path")
+  }
+  var result: List[Text] = []
+  let names = table[Bool]()
+  for raw in split(path, "/") {
+    if raw == "" {
+      continue
+    }
+    let piece = io.decode_part(raw)?
+    if piece == "." || piece == ".." || contains(piece, "/") || contains(piece, "\\") || contains(piece, "\u0000") || bytes(piece) > 256 {
+      fail Error(code: "invalid", message: "Invalid path segment")
+    }
+    if pattern {
+      if piece != raw || contains(raw, "{") || contains(raw, "}") || contains(raw, "?") || contains(raw, "#") || contains(raw, " ") {
+        fail Error(code: "config", message: "Use literal segments or :name")
+      }
+      if starts(raw, ":") {
+        if raw == ":" || has(names, raw) {
+          fail Error(code: "config", message: "Invalid or repeated parameter")
+        }
+        put(names, raw, true)
+      }
+    }
+    result = append(result, piece)
+    if size(result) > 32 {
+      fail Error(code: "invalid", message: "Too many path parts")
+    }
+  }
+  return result
+}
+
+fn overlaps(a: List[Text], b: List[Text]) -> Bool! {
+  if size(a) != size(b) {
+    return false
+  }
+  var i = 0
+  for x in a {
+    let y = at(b, i)?
+    if x != y && !starts(x, ":") && !starts(y, ":") {
+      return false
+    }
+    i = i + 1
+  }
+  return true
+}
+
+fn register(app: App, method: Text, pattern: Text, handler: Job[Request, Reply], input: Text, output: Text, status: Int)! {
+  if method != "GET" && method != "POST" && method != "PUT" && method != "DELETE" && method != "PATCH" && method != "WS" {
+    fail Error(code: "config", message: "Unsupported method")
+  }
+  let key = route_key(method, pattern)
+  if has(app.routes, key) {
+    fail Error(code: "duplicate", message: "Duplicate route " + key)
+  }
+  let items = parts(pattern, true)?
+  let route = Route(method: method, pattern: pattern, parts: items, handler: handler, input: input, output: output, status: status)
+  if contains(pattern, "/:") {
+    for old in keys(app.dynamic) {
+      let other = lookup(app.dynamic, old)?
+      if other.method == method && overlaps(items, other.parts)? {
+        fail Error(code: "duplicate", message: "Overlapping routes " + key + " and " + old)
+      }
+    }
+    put(app.dynamic, key, route)
+  }
+  put(app.routes, key, route)
+}
+
+pub fn route(app: App, method: Text, pattern: Text, handler: Job[Request, Reply])! {
+  register(app, method, pattern, handler, "", "", 200)?
+}
+
+pub fn get[O: Json](app: App, pattern: Text, controller: Job[Request, O])! {
+  let invoke = async fn(req: Request) -> Reply! {
+    let result = await controller(req)?
+    return json(200, result)
+  }
+  register(app, "GET", pattern, invoke, "", schema[O](), 200)?
+}
+
+pub async fn body[T: Json](req: Request) -> T! {
+  let media = lower(trim(at(split(header(req, "content-type"), ";"), 0)?))
+  if media != "application/json" || header(req, "content-encoding") != "" {
+    fail Error(code: "media", message: "Expected application/json without compression")
+  }
+  let source = await io.read_body(req.exchange, 65536)?
+  return decode[T](source)?
+}
+
+fn data_route[I: Json, O: Json](app: App, method: Text, pattern: Text, status: Int, controller: Job[Request, I, O])! {
+  let invoke = async fn(req: Request) -> Reply! {
+    let input = await body[I](req)?
+    let result = await controller(req, input)?
+    return json(status, result)
+  }
+  register(app, method, pattern, invoke, schema[I](), schema[O](), status)?
+}
+
+pub fn post[I: Json, O: Json](app: App, pattern: Text, controller: Job[Request, I, O])! {
+  data_route(app, "POST", pattern, 201, controller)?
+}
+
+pub fn put_json[I: Json, O: Json](app: App, pattern: Text, controller: Job[Request, I, O])! {
+  data_route(app, "PUT", pattern, 200, controller)?
+}
+
+pub fn patch[I: Json, O: Json](app: App, pattern: Text, controller: Job[Request, I, O])! {
+  data_route(app, "PATCH", pattern, 200, controller)?
+}
+
+fn matches(route: Route, pieces: List[Text], params: Table[Text]) -> Bool! {
+  if size(route.parts) != size(pieces) {
+    return false
+  }
+  var i = 0
+  for part in route.parts {
+    let value = at(pieces, i)?
+    if starts(part, ":") {
+      put(params, slice(part, 1, length(part))?, value)
+    } else if part != value {
+      return false
+    }
+    i = i + 1
+  }
+  return true
+}
+
+fn find_route(app: App, method: Text, path: Text, params: Table[Text]) -> Route! {
+  let literal = route_key(method, path)
+  if has(app.routes, literal) && !has(app.dynamic, literal) {
+    return lookup(app.routes, literal)?
+  }
+  let pieces = parts(path, false)?
+  let canonical = "/" + join(pieces, "/")
+  let key = route_key(method, canonical)
+  if has(app.routes, key) && !has(app.dynamic, key) {
+    return lookup(app.routes, key)?
+  }
+  var wrong_method = false
+  for id in keys(app.dynamic) {
+    let candidate = lookup(app.dynamic, id)?
+    let captured = table[Text]()
+    if matches(candidate, pieces, captured)? {
+      if candidate.method == method {
+        for name in keys(captured) {
+          put(params, name, lookup(captured, name)?)
+        }
+        return candidate
+      }
+      wrong_method = true
+    }
+  }
+  for verb in ["GET", "POST", "PUT", "DELETE", "PATCH", "WS"] {
+    if has(app.routes, route_key(verb, canonical)) {
+      wrong_method = true
+    }
+  }
+  if wrong_method {
+    fail Error(code: "method", message: "Method not allowed")
+  }
+  fail Error(code: "missing", message: "Route not found")
+}
+fn security(headers: Table[Text], media: Text, id: Text) {
+  put(headers, "x-request-id", id)
+  put(headers, "content-type", media)
+  put(headers, "x-content-type-options", "nosniff")
+  put(headers, "referrer-policy", "no-referrer")
+  put(headers, "content-security-policy", "default-src 'none'; frame-ancestors 'none'")
+  put(headers, "cache-control", "no-store")
+}
+
+fn error_status(code: Text) -> Int {
+  if code == "invalid" || code == "range" {
+    return 400
+  }
+  if code == "unauthorized" {
+    return 401
+  }
+  if code == "forbidden" {
+    return 403
+  }
+  if code == "missing" {
+    return 404
+  }
+  if code == "method" {
+    return 405
+  }
+  if code == "conflict" {
+    return 409
+  }
+  if code == "too_large" {
+    return 413
+  }
+  if code == "media" {
+    return 415
+  }
+  if code == "busy" {
+    return 503
+  }
+  return 500
+}
+
+fn problem(e: Error, id: Text) -> Reply {
+  let status = error_status(e.code)
+  if status >= 500 {
+    return json(status, Problem(error: "internal", message: "Service unavailable", request_id: id))
+  }
+  let out = json(status, Problem(error: e.code, message: e.message, request_id: id))
+  if status == 401 {
+    put(out.headers, "www-authenticate", "Bearer")
+  }
+  return out
+}
+
+async fn send_reply(x: Exchange, result: Reply, id: Text)! {
+  if io.started(x) {
+    return
+  }
+  security(result.headers, result.media, id)
+  io.begin(x, result.status, result.headers)?
+  if result.status != 204 && result.body != "" {
+    await io.write(x, result.body)?
+  }
+  io.end(x)?
+}
+
+pub fn start_stream(req: Request, media: Text)! {
+  let headers = table[Text]()
+  security(headers, media, req.id)
+  io.begin(req.exchange, 200, headers)?
+}
+
+pub async fn chunk(req: Request, data: Text)! {
+  await io.write(req.exchange, data)?
+}
+
+pub fn finish(req: Request) -> Reply! {
+  io.end(req.exchange)?
+  return text(200, "")
+}
+
+pub fn start_events(req: Request)! {
+  start_stream(req, "text/event-stream; charset=utf-8")?
+}
+
+pub async fn event[T: Json](req: Request, data: T)! {
+  await chunk(req, "data: " + encode(data) + "\n\n")?
+}
+
+pub fn websocket(app: App, pattern: Text, handler: Job[Request, Socket, Unit])! {
+  let invoke = async fn(req: Request) -> Reply! {
+    let socket = await io.upgrade(req.exchange)?
+    try {
+      await handler(req, socket)?
+    } catch e {
+      io.close_socket(socket)
+      if e.code != "closed" {
+        fail e
+      }
+    }
+    io.close_socket(socket)
+    return text(101, "")
+  }
+  route(app, "WS", pattern, invoke)?
+}
+
+pub async fn download(name: Text) -> Reply! {
+  let data = await io.read_file(name)?
+  let result = text(200, data)
+  put(result.headers, "content-disposition", "attachment; filename=\"" + name + "\"")
+  return result
+}
+
+async fn invoke_route(app: App, target: Route, req: Request) -> Reply! {
+  authorize(app, req)?
+  for key in keys(app.before_hooks) {
+    let hook = lookup(app.before_hooks, key)?
+    await hook(req)?
+  }
+  var answer = await target.handler(req)?
+  if !io.started(req.exchange) {
+    for name in keys(app.after_hooks) {
+      let hook = lookup(app.after_hooks, name)?
+      answer = await hook(req, answer)?
+    }
+  }
+  return answer
+}
+
+async fn dispatch(app: App, x: Exchange)! {
+  let started = now_ms()
+  let h = io.head(x)
+  var method = h.method
+  if h.upgrade {
+    method = "WS"
+  } else if method == "HEAD" {
+    method = "GET"
+  }
+  var pattern = ""
+  var status = 500
+  try {
+    let params = table[Text]()
+    let target = find_route(app, method, h.path, params)?
+    pattern = target.pattern
+    let req = Request(
+      exchange: x, method: method, path: h.path, pattern: pattern,
+      params: params, query: h.query, headers: h.headers, id: h.id, state: table[Text]()
+    )
+    let result = await invoke_route(app, target, req)?
+    status = result.status
+    await send_reply(x, result, h.id)?
+  } catch e {
+    let response = problem(e, h.id)
+    status = response.status
+    if !io.started(x) {
+      await send_reply(x, response, h.id)?
+    }
+  }
+  if io.setting("BRIN_LOG", "on") != "off" {
+    io.log(encode(Access(kind: "request", id: h.id, method: method, route: pattern, status: status, ms: now_ms() - started)))
+  }
+}
+
+pub async fn listen(app: App, port: Int)! {
+  let serve = async fn(x: Exchange)! {
+    await dispatch(app, x)?
+  }
+  await io.listen(port, serve)?
+}
+
+fn spec_path(route: Route) -> Text! {
+  var segments: List[Text] = []
+  for part in route.parts {
+    if starts(part, ":") {
+      segments = append(segments, "{" + slice(part, 1, length(part))? + "}")
+    } else {
+      segments = append(segments, part)
+    }
+  }
+  return "/" + join(segments, "/")
+}
+
+fn content(schema_text: Text) -> Text {
+  return "\"content\":{\"application/json\":{\"schema\":" + schema_text + "}}"
+}
+
+fn operation(route: Route, role: Text) -> Text! {
+  var params: List[Text] = []
+  for part in route.parts {
+    if starts(part, ":") {
+      let name = slice(part, 1, length(part))?
+      params = append(params, "{\"in\":\"path\",\"required\":true,\"schema\":{\"type\":\"string\"},\"name\":" + encode(name) + "}")
+    }
+  }
+  var data = "{\"parameters\":[" + join(params, ",") + "]"
+  if role != "" {
+    data = data + ",\"security\":[{\"bearer\":[]}],\"x-role\":" + encode(role)
+  }
+  if route.input != "" {
+    data = data + ",\"requestBody\":{\"required\":true," + content(route.input) + "}"
+  }
+  data = data + ",\"responses\":{\"" + show(route.status) + "\":{\"description\":\"Success\""
+  if route.output != "" {
+    data = data + "," + content(route.output)
+  }
+  return data + "},\"default\":{\"description\":\"Failure\"," + content(schema[Problem]()) + "}}}"
+}
+
+pub fn openapi(app: App, title: Text, version: Text) -> Text! {
+  let paths = table[List[Text]]()
+  for key in keys(app.routes) {
+    let endpoint = lookup(app.routes, key)?
+    if endpoint.method == "WS" {
+      continue
+    }
+    let path = spec_path(endpoint)?
+    let role = get_or(app.roles, key, "")
+    let spec = encode(lower(endpoint.method)) + ":" + operation(endpoint, role)?
+    let items = get_or(paths, path, [])
+    put(paths, path, append(items, spec))
+  }
+  var entries: List[Text] = []
+  for path in keys(paths) {
+    entries = append(entries, encode(path) + ":{" + join(lookup(paths, path)?, ",") + "}")
+  }
+  let info = "{\"title\":" + encode(title) + ",\"version\":" + encode(version) + "}"
+  let auth = "{\"securitySchemes\":{\"bearer\":{\"type\":\"http\",\"scheme\":\"bearer\"}}}"
+  return "{\"openapi\":\"3.1.0\",\"info\":" + info + ",\"components\":" + auth + ",\"paths\":{" + join(entries, ",") + "}}"
+}
+
+pub fn docs(app: App, title: Text, version: Text)! {
+  let spec = openapi(app, title, version)?
+  let handler = async fn(req: Request) -> Reply! {
+    return reply(200, "application/json; charset=utf-8", spec)
+  }
+  route(app, "GET", "/openapi.json", handler)?
+}
+
+test "literal routes take priority and path values are decoded" {
+  let a = app()
+  let handler = async fn(req: Request) -> Reply! { return empty() }
+  route(a, "GET", "/book/:name", handler)?
+  route(a, "GET", "/book/latest", handler)?
+  let p = table[Text]()
+  assert find_route(a, "GET", "/book/latest", p)?.pattern == "/book/latest"
+  assert find_route(a, "GET", "/book/hello%20world", p)?.pattern == "/book/:name"
+  assert lookup(p, "name")? == "hello world"
+}
+
+test "overlapping dynamic routes do not depend on order" {
+  let a = app()
+  let handler = async fn(req: Request) -> Reply! { return empty() }
+  route(a, "GET", "/book/:id", handler)?
+  try {
+    route(a, "GET", "/book/:title", handler)?
+    assert false
+  } catch e {
+    assert e.code == "duplicate"
+  }
+}

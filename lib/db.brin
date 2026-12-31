@@ -1,0 +1,164 @@
+// One worker per SQLite connection. Borrowers queue on a bounded channel.
+use io
+
+pub type Pool { idle: Channel[Connection], width: Int, state: Table[Bool] }
+pub type Migration { version: Int, sql: Text }
+type Applied { version: Int, checksum: Text }
+
+pub async fn open(name: Text, width: Int) -> Pool! {
+  if width < 1 || width > 8 || (name == ":memory:" && width != 1) {
+    fail Error(code: "config", message: "Pool size must be 1..8, or 1 for memory")
+  }
+  let idle = channel[Connection](width)?
+  var opened = 0
+  try {
+    while opened < width {
+      let conn = await io.open_db(name)?
+      await send(idle, conn)?
+      opened = opened + 1
+    }
+  } catch e {
+    while opened > 0 {
+      await io.close_db(await receive(idle)?)?
+      opened = opened - 1
+    }
+    close(idle)
+    fail e
+  }
+  return Pool(idle: idle, width: width, state: table[Bool]())
+}
+
+pub async fn shutdown(pool: Pool)! {
+  if has(pool.state, "closed") {
+    return
+  }
+  put(pool.state, "closed", true)
+  var i = 0
+  while i < pool.width {
+    let c = await receive(pool.idle)?
+    await io.close_db(c)?
+    i = i + 1
+  }
+  close(pool.idle)
+}
+
+fn check_open(pool: Pool)! {
+  if has(pool.state, "closed") {
+    fail Error(code: "closed", message: "Pool is closed")
+  }
+}
+
+async fn borrow[T](pool: Pool, action: Job[Connection, T]) -> T! {
+  check_open(pool)?
+  let conn = await receive(pool.idle)?
+  try {
+    let result = await action(conn)?
+    await send(pool.idle, conn)?
+    return result
+  } catch e {
+    await send(pool.idle, conn)?
+    fail e
+  }
+}
+
+pub async fn execute(pool: Pool, sql: Text, params: List[Text]) -> Int! {
+  let run = async fn(conn: Connection) -> Int! {
+    return await io.sql_run(conn, sql, params)?
+  }
+  return await borrow(pool, run)?
+}
+
+pub async fn rows[T: Json](pool: Pool, sql: Text, params: List[Text]) -> List[T]! {
+  let run = async fn(conn: Connection) -> List[T]! {
+    let data = await io.sql_rows(conn, sql, params)?
+    return decode[List[T]](data)?
+  }
+  return await borrow(pool, run)?
+}
+
+pub async fn one[T: Json](pool: Pool, sql: Text, params: List[Text]) -> T! {
+  let records = await rows[T](pool, sql, params)?
+  if size(records) == 0 {
+    fail Error(code: "missing", message: "Row not found")
+  }
+  if size(records) != 1 {
+    fail Error(code: "database", message: "Expected exactly one row")
+  }
+  return at(records, 0)?
+}
+
+pub async fn transaction[T](pool: Pool, action: Job[Connection, T]) -> T! {
+  let run = async fn(conn: Connection) -> T! {
+    await io.sql_script(conn, "BEGIN IMMEDIATE")?
+    try {
+      let result = await action(conn)?
+      await io.sql_script(conn, "COMMIT")?
+      return result
+    } catch e {
+      await io.sql_script(conn, "ROLLBACK")?
+      fail e
+    }
+  }
+  return await borrow(pool, run)?
+}
+
+// The caller provides the entire history. Every migration is applied once
+// and earlier versions must retain their original SQL byte for byte.
+pub async fn migrate(pool: Pool, history: List[Migration])! {
+  let run = async fn(conn: Connection)! {
+    await io.sql_script(conn, "CREATE TABLE IF NOT EXISTS _brook_migrations(version INTEGER PRIMARY KEY, checksum TEXT NOT NULL)")?
+    let data = await io.sql_rows(conn, "SELECT version, checksum FROM _brook_migrations ORDER BY version", [])?
+    let existing = decode[List[Applied]](data)?
+    if size(existing) > size(history) {
+      fail Error(code: "migration", message: "Database schema is newer than the application")
+    }
+    var i = 0
+    for step in history {
+      let digest = io.checksum(step.sql)
+      if step.version != i + 1 {
+        fail Error(code: "migration", message: "Migration versions must start at 1 without gaps")
+      }
+      if i < size(existing) {
+        let installed = at(existing, i)?
+        if installed.version != step.version || installed.checksum != digest {
+          fail Error(code: "migration", message: "Changed migration " + show(step.version))
+        }
+      } else {
+        await io.sql_script(conn, step.sql)?
+        let changes = await io.sql_run(conn, "INSERT INTO _brook_migrations VALUES(?, ?)", [show(step.version), digest])?
+        assert changes == 1
+      }
+      i = i + 1
+    }
+  }
+  await transaction(pool, run)?
+}
+
+type ResultRow { name: Text }
+
+test "failed transaction returns its connection and rolls back" {
+  let pool = await open(":memory:", 1)?
+  let history = [Migration(version: 1, sql: "CREATE TABLE users(name TEXT)")]
+  await migrate(pool, history)?
+  await migrate(pool, history)?
+  let action = async fn(conn: Connection)! {
+    let n = await io.sql_run(conn, "INSERT INTO users VALUES(?)", ["Ada"])?
+    assert n == 1
+    fail Error(code: "undo", message: "Rollback")
+  }
+  try {
+    await transaction(pool, action)?
+    assert false
+  } catch e {
+    assert e.code == "undo"
+  }
+  let result = await rows[ResultRow](pool, "SELECT name FROM users", [])?
+  assert size(result) == 0
+  try {
+    await migrate(pool, [Migration(version: 1, sql: "SELECT 1")])?
+    assert false
+  } catch e {
+    assert e.code == "migration"
+  }
+  await shutdown(pool)?
+}
