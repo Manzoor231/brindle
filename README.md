@@ -1,10 +1,10 @@
 # Brindle
 
-**A small typed backend language with a compiler written in [Blood](https://github.com/anomalyco/blood).** Brook is its web framework, written in Brindle. Both the developer and the coding agent work with the same typed syntax tree, compiler errors, tests and HTTP contracts.
+**A typed backend language for building APIs with coding agents.** Write a controller in Brindle and its types tell Brook which requests to accept and which OpenAPI schema to publish. A compiler written in [Blood](https://github.com/anomalyco/blood) lets your editor or agent inspect the same program, preview a change and check it against the current revision.
 
 **Experimental 0.1.0** · Linux x86-64 tested · Node 24 application runtime · Optional native Blood target for synchronous programs
 
-[Research](docs/research.md) · [Language](docs/language.md) · [Architecture](docs/architecture.md) · [Brook](docs/framework.md) · [Agents](docs/agents.md) · [API index](docs/api/index.json) · [Measurements](docs/benchmarks.md) · [Interactive benchmark report](docs/benchmarks.html) · [Security](docs/security.md)
+[Why try Brindle](docs/release.md) · [Research](docs/research.md) · [Language](docs/language.md) · [Architecture](docs/architecture.md) · [Brook](docs/framework.md) · [Agents](docs/agents.md) · [API index](docs/api/index.json) · [Measurements](docs/benchmarks.md) · [Interactive benchmark report](docs/benchmarks.html) · [Security](docs/security.md)
 
 ```brin
 use brook
@@ -117,6 +117,8 @@ For the full verification pass, including native parity, run `npm run verify`. R
 ### Package and verify a release
 
 In a clean Linux x86-64 Git checkout, run `npm run verify` followed by `npm run release` with Python 3.12+. The second command archives the tracked source at HEAD, adds a build manifest, packages the prepared compiler and bundled runtimes, builds a standalone Notes module, computes checksums and tests the distribution without npm dependencies. Outputs go in `.build/dist`. To check the files again, change into the output directory and run `sha256sum -c brindle-SHA256SUMS.txt`. Checksums detect corruption. They do not authenticate the origin.
+
+To stage a static release site, install Pandoc 3.1+ and run `npm run site` after packaging. The result includes a landing page, readable guides, an interactive report and the checked downloads. The ZIP is in `.build/dist` with `index.html` at its root. Nothing is uploaded. Review [the publication checklist](docs/publishing.md) before sharing.
 
 The [Blood notices](third_party/blood) and [ws license](third_party/ws/LICENSE) accompany the package. The model weights, external compilers, package caches, personal credentials and databases are excluded. Regenerate the offline report from the archived data with `npm run bench:report`.
 

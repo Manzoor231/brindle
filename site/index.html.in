@@ -1,0 +1,117 @@
+<main>
+<section class="hero split">
+  <div class="pitch">
+    <p class="eyebrow"><span class="dot"></span>Experimental release &nbsp; / &nbsp; 0.1.0</p>
+    <h1>One type.<br><em>Three jobs.</em></h1>
+    <p class="lead">Build a backend your coding agent can check. In Brindle, one request type gives you a typed handler, JSON validation and an OpenAPI schema.</p>
+    <div class="actions">
+      <a class="button" href="#download">Try Brindle <span>↓</span></a>
+      <a class="link" href="docs/language.html">Read the language guide ↗</a>
+    </div>
+    <p class="muted note">Compiler written in Blood · Web framework written in Brindle</p>
+  </div>
+  <div class="editor" id="example">
+    <div class="tabs" role="group" aria-label="Explore the welcome endpoint">
+      <button aria-pressed="true" aria-controls="program">Source</button>
+      <button aria-pressed="false" aria-controls="request">Request</button>
+      <button aria-pressed="false" aria-controls="contract">OpenAPI</button>
+    </div>
+    <div id="program" class="view">
+      <p class="file"><b>main.brin</b><span>Brook</span></p>
+      <pre><code>@@CODE@@</code></pre>
+    </div>
+    <div id="request" class="view" hidden>
+      <p class="file"><b>POST /welcome</b><span>application/json</span></p>
+      <pre><code><i>// A name as text</i>
+{"name": <b>"Ada"</b>}
+
+<strong>201 Created</strong>
+{"greeting": <b>"Welcome, Ada"</b>}
+
+<i>// A number instead of a name</i>
+{"name": <b>7</b>}
+
+<strong>400 Bad Request</strong>
+{"error": <b>"invalid"</b>,
+ "message": <b>"$.name must be Text"</b>,
+ "request_id": <b>"…"</b>}</code></pre>
+    </div>
+    <div id="contract" class="view" hidden>
+      <p class="file"><b>openapi.json</b><span>Request body schema</span></p>
+      <pre><code>@@SCHEMA@@</code></pre>
+    </div>
+    <p class="tip" id="tip">Change the type of <code>name</code> and the validator and docs change with it.</p>
+  </div>
+</section>
+<section class="proof" id="measurements">
+  <p class="eyebrow">01 &nbsp; / &nbsp; The numbers</p>
+  <div class="titlebar"><h2>How does it compare?</h2><a class="link" href="docs/benchmarks.html">Explore all five benchmarks ↗</a></div>
+  <div class="metrics">
+    <div><h3>CLI check time</h3><div class="figure">90.1% <em>less</em></div><p>111 ms for Brindle versus 1,125 ms for strict TypeScript on 1,000 generated functions.</p></div>
+    <div><h3>Peak checker memory</h3><div class="figure">75.2% <em>less</em></div><p>33.2 MiB versus 133.9 MiB on the same sample. Each figure is the median of five runs.</p></div>
+    <div><h3>Model answers that compiled</h3><div class="figure">13 <em>→</em> 23<span>/24</span></div><p>The same prompts with a grammar based on each signature. Correct answers went from 10 to 13.</p></div>
+  </div>
+  <p class="muted note">One shared Linux host. The tools check different languages and libraries. One local model, Qwen2.5-Coder 1.5B, attempted 24 short tasks. TypeScript passed all 24. <a href="docs/methods.html">Read the methodology</a>.</p>
+</section>
+<section class="story split">
+  <div>
+    <p class="eyebrow">02 &nbsp; / &nbsp; Working with agents</p>
+    <h2>Know what changed.<br><em>Check what matters.</em></h2>
+    <p>Ask for a single API signature. Inspect the typed syntax tree. Preview a repair against the exact revision the agent read. Then run one command to check types, formatting, lint and tests.</p>
+    <p>It’s possible to write perfectly valid code that does the wrong thing. In one trial the model let two credentials through when a request needed exactly one. A test caught it.</p>
+    <a class="link" href="docs/agents.html">Set up an editor or MCP client ↗</a>
+  </div>
+  <div class="walk">
+    <h3>Try it in a fresh directory</h3>
+    <ol>
+      <li><div>Generate a working API</div><code>brin new sample --api</code></li>
+      <li><div>Look up the exact POST signature</div><code>brin doc brook --symbol post</code></li>
+      <li><div>Check the project and run its tests</div><code>brin verify sample --json</code></li>
+      <li><div>Start the development server</div><code>brin dev sample</code></li>
+    </ol>
+    <p class="note muted">Run these with <code>bin</code> on your PATH. Use a trusted project for commands that execute code.</p>
+  </div>
+</section>
+<section class="proof">
+  <p class="eyebrow">03 &nbsp; / &nbsp; Brook</p>
+  <div class="titlebar"><h2>Beyond hello world.</h2><a class="link" href="examples/notes/openapi.json">Inspect the Notes API ↗</a></div>
+  <div class="two">
+    <div><h3>Start with a real service</h3><p>The Notes example includes SQLite migrations, a connection pool, caching, bearer roles and automatic request validation. Try a streaming endpoint or a WebSocket echo from the same server.</p><a href="docs/framework.html">Explore Brook</a></div>
+    <div><h3>Choose it for the workflow</h3><p>@@HTTP@@ These short loopback tests exclude databases and TLS. For a critical deployment, stick to a stack you’ve already validated.</p><a href="docs/security.html">Read the deployment limits</a></div>
+  </div>
+</section>
+<section id="download" class="download">
+  <div>
+    <p class="eyebrow">04 &nbsp; / &nbsp; Get Brindle</p>
+    <h2>Take it for a spin.</h2>
+    <p>The prepared compiler runs on recent Linux x86-64 systems with glibc 2.34+ and Node 24.12+ in the 24.x line. The web server runs on Node. A separate Blood target supports synchronous programs.</p>
+    <div class="actions"><a href="downloads/brindle-0.1.0-linux-x64.tar.gz" class="button" download>Linux x64 <span>↓</span></a>
+    <a href="downloads/brindle-0.1.0-source.tar.gz" class="link" download>Source archive ↓</a></div>
+  </div>
+  <div class="try">
+    <h3>Already have Node 24.12+?</h3>
+    <p>Download the <a href="downloads/brindle-notes.mjs" download>standalone Notes API</a> and run it without npm or the compiler.</p>
+    <pre><code>node brindle-notes.mjs</code></pre>
+    <p class="note">In a second terminal</p>
+    <pre><code>curl http://127.0.0.1:3000/health</code></pre>
+    <p class="note">Writes require credentials. Use synthetic data.</p>
+    <a class="link" href="README.html">Full quick start ↗</a>
+  </div>
+</section>
+</main>
+<script>
+const tips = {
+  program: 'Change the type of name and the validator and docs change with it.',
+  request: 'Brook checks the body before calling welcome. The request ID is abbreviated.',
+  contract: 'The request schema comes from Person. All fields are required and extra keys are rejected.'
+}
+const controls = document.querySelectorAll('.tabs button')
+for (const button of controls) button.addEventListener('click', () => {
+  for (const other of controls) {
+    const active = other === button
+    other.setAttribute('aria-pressed',String(active))
+    document.getElementById(other.getAttribute('aria-controls')).hidden = !active
+  }
+  document.getElementById('tip').textContent = tips[button.getAttribute('aria-controls')]
+})
+</script>

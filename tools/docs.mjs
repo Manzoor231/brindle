@@ -15,7 +15,7 @@ function save(file, data) {
   } else writeFileSync(file,body)
 }
 
-async function getSchema(file) {
+async function getSchema(file,route) {
   const {input,output} = analyze(file,'emit')
   if (!output.ok) throw Error(JSON.stringify(output.diagnostics))
   const dir = mkdtempSync(join(root,'.build/docs-'))
@@ -34,7 +34,17 @@ async function getSchema(file) {
       const response = await fetch('http://127.0.0.1:' + port + '/openapi.json', {signal:AbortSignal.timeout(5000)})
       if (!response.ok) throw Error('OpenAPI response ' + response.status)
       const schema=await response.json()
-      if (schema.openapi !== '3.1.0' || !schema.paths['/notes']?.post) throw Error('Expected the Notes API')
+      if (schema.openapi !== '3.1.0' || !schema.paths[route]?.post) throw Error('Missing '+route)
+      if (route==='/welcome') {
+        for (const [name,status] of [['Ada',201],[7,400]]) {
+          const r=await fetch('http://127.0.0.1:'+port+route,{method:'POST',
+            headers:{'content-type':'application/json'},body:JSON.stringify({name}),signal:AbortSignal.timeout(5000)})
+          const value=await r.json()
+          if (r.status!==status || (status===201 ? value.greeting!=='Welcome, Ada' :
+            value.error!=='invalid' || value.message!=='$.name must be Text' || !value.request_id))
+            throw Error('Landing example mismatch '+JSON.stringify(value))
+        }
+      }
       return schema
     }
     throw Error('No listening event')
@@ -62,7 +72,9 @@ for (const file of readdirSync(lib).filter(f=>f.endsWith('.brin')).sort()) {
   save(join(folder,unit.name+'.json'),api)
 }
 save(join(folder,'index.json'),{version:1,modules})
-const schema = await getSchema(join(root,'examples/notes'))
+const welcome = await getSchema(join(root,'examples/hello.brin'),'/welcome')
+save(join(root,'examples/hello-openapi.json'),welcome)
+const schema = await getSchema(join(root,'examples/notes'),'/notes')
 save(join(root,'examples/notes/openapi.json'),schema)
 console.log(check ? 'Verified' : 'Generated', modules.reduce((n,m)=>n+m.entries,0),
-  'public declarations and',Object.keys(schema.paths).length,'OpenAPI paths')
+  'public declarations and',Object.keys(schema.paths).length + Object.keys(welcome.paths).length,'OpenAPI paths across two live services')

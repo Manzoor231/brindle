@@ -21,10 +21,12 @@ const median=xs=>{
 const table=rows=>rows.map(row=>'| '+row.join(' | ')+' |').join('\n')
 const scores=get('ai/backend-scores')
 const typed=get('ai/typed-scores')
+const followup=get('ai/bounded-scores')
 const responses=name=>read('ai/'+name+'-responses.jsonl').trim().split('\n').map(line=>JSON.parse(line))
 const plain=responses('backend')
 const guided=responses('typed')
-const http=get('results/http-final'), compilation=get('results/compile-final')
+const bounded=responses('bounded')
+const http=get('results/http-release'), compilation=get('results/compile-final')
 const batch=get('results/batch'), counts=get('results/tokens')
 const human={ 'service.brin':'Brook', 'service.go':'Go', 'plain.mjs':'Node','express.mjs':'Express',
   'hono.mjs':'Hono','fastify.mjs':'Fastify','elysia.mjs':'Elysia' }
@@ -53,7 +55,8 @@ for (const r of batch.summary) {
 const profiles=[
   ['Brindle',scores,plain,'Brindle'],
   ['Brindle + typed grammar',typed,guided,'Brindle'],
-  ['TypeScript',scores,plain,'TypeScript']
+  ['TypeScript',scores,plain,'TypeScript'],
+  ['Revised grammar · follow-up',followup,bounded,'Brindle']
 ]
 const ai=profiles.map(([name,set,raw,language])=>{
   const summary=set.summary[language]
@@ -65,10 +68,13 @@ const ai=profiles.map(([name,set,raw,language])=>{
     const row=raw.find(x=>x.language===language && x.id===task.id)
     const result=attempts.find(x=>x.id===task.id)
     assert.ok(row.input.endsWith(task.description))
-    if(set===typed) assert.equal(row.input,plain.find(x=>x.language===language && x.id===task.id).input)
+    if(set===typed || set===followup) assert.equal(row.input,plain.find(x=>x.language===language && x.id===task.id).input)
     return {...result,output:row.output}
   })}
 })
+assert.deepEqual(bounded.filter(row=>row.output!==guided.find(x=>x.id===row.id).output).map(r=>r.id),[23])
+assert.equal(ai[3].compiled,24)
+assert.equal(ai[3].passed,13)
 function paired(field) {
   const n=(a,b)=>ai[0].rows.filter((r,i)=>r[field]===a && ai[1].rows[i][field]===b).length
   return [n(false,true),n(true,false),n(true,true),n(false,false)]
@@ -90,6 +96,10 @@ const web=table([...new Set(http.summary.map(r=>r.framework))].map(name=>[name,.
   const s=row(name,route)
   return [fmt(s.rps),(s.p95us/1000).toFixed(2),(s.peak_KiB/1024).toFixed(1)]
 })]))
+const cli=compilation.summary.find(r=>r.n===1000 && r.mode==='brin check')
+const tsc=compilation.summary.find(r=>r.n===1000 && r.mode==='tsc check')
+const less=key=>((1-cli[key]/tsc[key])*100).toFixed(1)+'%'
+const checkComparison='For 1,000 generated functions, the median end-to-end Brindle check took **'+less('ms')+' less time** and had **'+less('peak_KiB')+' lower peak RSS** than the TypeScript check. This compares the two command-line tools on the same small task. It does not predict editor latency on a large application.'
 const stages=[...new Set(compilation.summary.map(r=>r.mode))]
 const build=table(stages.map(name=>{
   const matches=compilation.summary.filter(r=>r.mode===name).sort((a,b)=>a.n-b.n)
@@ -99,7 +109,7 @@ const payload={ai,tasks:tasks.map(t=>t.description),http:http.summary,compile:co
   batch:batch.summary,tokens:Object.entries(counts.services).map(([file,r])=>({name:human[file],...r})),
   calls:http.runs.reduce((s,r)=>s+r.ok,0)}
 const fields={
-  AI:aiSummary, PAIRED:pairedText, TOTAL:fmt(payload.calls),HTTP:web,
+  AI:aiSummary, PAIRED:pairedText, CHECKS:checkComparison, TOTAL:fmt(payload.calls),HTTP:web,
   GETRANGE:range('get'),POSTRANGE:range('post'),COMPILE:build,
   BATCH:table(batch.summary.map(s=>[s.target,s.ms.toFixed(2),s.min_ms.toFixed(2)+'–'+s.max_ms.toFixed(2),s.cpu_ms.toFixed(2)])),
   SNIPPETS:table(Object.entries(counts.snippets).map(([name,r])=>[name,r.total.bytes,r.total.o200k,r.total.cl100k])),

@@ -1,0 +1,216 @@
+{
+  "summary": {
+    "Brindle": {
+      "tasks": 24,
+      "compiled": 24,
+      "passed": 13,
+      "meanPromptTokens": 259.33,
+      "meanResponseTokens": 31.17
+    }
+  },
+  "attempts": [
+    {
+      "id": 1,
+      "language": "Brindle",
+      "compiled": true,
+      "passed": true,
+      "promptTokens": 259,
+      "outputTokens": 45
+    },
+    {
+      "id": 2,
+      "language": "Brindle",
+      "compiled": true,
+      "passed": false,
+      "promptTokens": 259,
+      "outputTokens": 22,
+      "error": "wrong result"
+    },
+    {
+      "id": 3,
+      "language": "Brindle",
+      "compiled": true,
+      "passed": true,
+      "promptTokens": 256,
+      "outputTokens": 36
+    },
+    {
+      "id": 4,
+      "language": "Brindle",
+      "compiled": true,
+      "passed": true,
+      "promptTokens": 254,
+      "outputTokens": 18
+    },
+    {
+      "id": 5,
+      "language": "Brindle",
+      "compiled": true,
+      "passed": false,
+      "promptTokens": 260,
+      "outputTokens": 46,
+      "error": "wrong result"
+    },
+    {
+      "id": 6,
+      "language": "Brindle",
+      "compiled": true,
+      "passed": true,
+      "promptTokens": 258,
+      "outputTokens": 32
+    },
+    {
+      "id": 7,
+      "language": "Brindle",
+      "compiled": true,
+      "passed": true,
+      "promptTokens": 265,
+      "outputTokens": 26
+    },
+    {
+      "id": 8,
+      "language": "Brindle",
+      "compiled": true,
+      "passed": true,
+      "promptTokens": 281,
+      "outputTokens": 43
+    },
+    {
+      "id": 9,
+      "language": "Brindle",
+      "compiled": true,
+      "passed": true,
+      "promptTokens": 258,
+      "outputTokens": 24
+    },
+    {
+      "id": 10,
+      "language": "Brindle",
+      "compiled": true,
+      "passed": false,
+      "promptTokens": 275,
+      "outputTokens": 45,
+      "error": "wrong result"
+    },
+    {
+      "id": 11,
+      "language": "Brindle",
+      "compiled": true,
+      "passed": false,
+      "promptTokens": 255,
+      "outputTokens": 19,
+      "error": "wrong result"
+    },
+    {
+      "id": 12,
+      "language": "Brindle",
+      "compiled": true,
+      "passed": true,
+      "promptTokens": 266,
+      "outputTokens": 39
+    },
+    {
+      "id": 13,
+      "language": "Brindle",
+      "compiled": true,
+      "passed": false,
+      "promptTokens": 254,
+      "outputTokens": 17,
+      "error": "wrong result"
+    },
+    {
+      "id": 14,
+      "language": "Brindle",
+      "compiled": true,
+      "passed": true,
+      "promptTokens": 261,
+      "outputTokens": 21
+    },
+    {
+      "id": 15,
+      "language": "Brindle",
+      "compiled": true,
+      "passed": false,
+      "promptTokens": 257,
+      "outputTokens": 22,
+      "error": "wrong result"
+    },
+    {
+      "id": 16,
+      "language": "Brindle",
+      "compiled": true,
+      "passed": false,
+      "promptTokens": 260,
+      "outputTokens": 22,
+      "error": "wrong result"
+    },
+    {
+      "id": 17,
+      "language": "Brindle",
+      "compiled": true,
+      "passed": true,
+      "promptTokens": 255,
+      "outputTokens": 32
+    },
+    {
+      "id": 18,
+      "language": "Brindle",
+      "compiled": true,
+      "passed": false,
+      "promptTokens": 249,
+      "outputTokens": 18,
+      "error": "wrong result"
+    },
+    {
+      "id": 19,
+      "language": "Brindle",
+      "compiled": true,
+      "passed": false,
+      "promptTokens": 256,
+      "outputTokens": 46,
+      "error": "wrong result"
+    },
+    {
+      "id": 20,
+      "language": "Brindle",
+      "compiled": true,
+      "passed": true,
+      "promptTokens": 261,
+      "outputTokens": 54
+    },
+    {
+      "id": 21,
+      "language": "Brindle",
+      "compiled": true,
+      "passed": false,
+      "promptTokens": 259,
+      "outputTokens": 40,
+      "error": "wrong result"
+    },
+    {
+      "id": 22,
+      "language": "Brindle",
+      "compiled": true,
+      "passed": true,
+      "promptTokens": 256,
+      "outputTokens": 32
+    },
+    {
+      "id": 23,
+      "language": "Brindle",
+      "compiled": true,
+      "passed": false,
+      "promptTokens": 254,
+      "outputTokens": 16,
+      "error": "wrong result"
+    },
+    {
+      "id": 24,
+      "language": "Brindle",
+      "compiled": true,
+      "passed": true,
+      "promptTokens": 256,
+      "outputTokens": 33
+    }
+  ]
+}
