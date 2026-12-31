@@ -7,13 +7,15 @@ import { Failure, fail } from './value.mjs'
 const MAX_BODY = 1024 * 1024
 const MAX_FRAME = 65536
 const fatalUTF8 = new TextDecoder('utf-8', { fatal: true })
+const singleHeaders = new Set(['authorization','content-type','host','origin','content-encoding'])
 const prohibited = new Set(['connection','content-length','transfer-encoding','upgrade','keep-alive','trailer','te','proxy-connection'])
 
 function requestHead(req, upgrade) {
   const raw = req.url ?? ''
   if (raw.length > 8192 || !raw.startsWith('/') || raw.startsWith('//') || raw.includes('#'))
     fail('invalid', 'Invalid request target')
-  const [path] = raw.split('?', 1)
+  const q = raw.indexOf('?')
+  const path = q < 0 ? raw : raw.slice(0,q)
   const query = new Map()
   if (path.length < raw.length) {
     for (const [k,v] of new URLSearchParams(raw.slice(path.length + 1))) {
@@ -22,10 +24,14 @@ function requestHead(req, upgrade) {
     }
   }
   const headers = new Map()
-  for (const [name, values] of Object.entries(req.headersDistinct)) {
-    if (values.length > 1 && ['authorization','content-type','host','origin','content-encoding'].includes(name))
-      fail('invalid', 'Ambiguous header')
-    headers.set(name, values.join(', '))
+  const rawHeaders = req.rawHeaders
+  if (rawHeaders.length > 256) fail('invalid','Too many headers')
+  for (let i=0; i<rawHeaders.length; i+=2) {
+    const name = rawHeaders[i].toLowerCase()
+    const value = rawHeaders[i+1]
+    if (!headers.has(name)) headers.set(name,value)
+    else if (singleHeaders.has(name)) fail('invalid','Ambiguous header')
+    else headers.set(name,headers.get(name) + ', ' + value)
   }
   const id = randomUUID()
   return { method: req.method, path, headers, query, upgrade, id }
@@ -216,6 +222,11 @@ export const transport = {
   'io.head': x => x.info,
   'io.read_body': body,
   'io.started': x => x.sent,
+  'io.respond': (x,status,headers,data) => {
+    begin(x,status,headers)
+    try { x.res.end(status === 204 ? undefined : data) }
+    catch { fail('closed','Response write failed') }
+  },
   'io.begin': begin,
   'io.write': write,
   'io.end': x => {

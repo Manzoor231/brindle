@@ -1,0 +1,1192 @@
+{
+  "metadata": {
+    "rounds": 5,
+    "quota": "200000 100000",
+    "versions": {
+      "node": "v24.22.3",
+      "blood": "blood 0.0.28 (#de7e0ab5, store vintage #b6a0044a)",
+      "tsc": "Version 5.9.3",
+      "go": "go version go1.27.5 linux/amd64"
+    }
+  },
+  "summary": [
+    {
+      "n": 10,
+      "mode": "brinc check",
+      "ms": 4.151,
+      "peak_KiB": 12800,
+      "cpu_ms": 2.505,
+      "min_ms": 2.463,
+      "max_ms": 8.92
+    },
+    {
+      "n": 10,
+      "mode": "brin check",
+      "ms": 102.0,
+      "peak_KiB": 33228,
+      "cpu_ms": 105.879,
+      "min_ms": 70.598,
+      "max_ms": 112.513
+    },
+    {
+      "n": 10,
+      "mode": "brin build",
+      "ms": 133.51,
+      "peak_KiB": 35276,
+      "cpu_ms": 134.258,
+      "min_ms": 97.278,
+      "max_ms": 409.916
+    },
+    {
+      "n": 10,
+      "mode": "tsc check",
+      "ms": 804.632,
+      "peak_KiB": 98108,
+      "cpu_ms": 1181.993,
+      "min_ms": 584.25,
+      "max_ms": 1284.81
+    },
+    {
+      "n": 10,
+      "mode": "tsc emit",
+      "ms": 732.768,
+      "peak_KiB": 97912,
+      "cpu_ms": 1098.254,
+      "min_ms": 541.5,
+      "max_ms": 1035.474
+    },
+    {
+      "n": 10,
+      "mode": "Blood check",
+      "ms": 86.52,
+      "peak_KiB": 43404,
+      "cpu_ms": 64.032,
+      "min_ms": 26.561,
+      "max_ms": 718.578
+    },
+    {
+      "n": 10,
+      "mode": "Blood dev",
+      "ms": 1006.46,
+      "peak_KiB": 80632,
+      "cpu_ms": 993.615,
+      "min_ms": 657.244,
+      "max_ms": 1098.826
+    },
+    {
+      "n": 10,
+      "mode": "Go build",
+      "ms": 239.44,
+      "peak_KiB": 43608,
+      "cpu_ms": 305.457,
+      "min_ms": 206.912,
+      "max_ms": 263.14
+    },
+    {
+      "n": 250,
+      "mode": "brinc check",
+      "ms": 7.256,
+      "peak_KiB": 12800,
+      "cpu_ms": 6.709,
+      "min_ms": 4.749,
+      "max_ms": 10.226
+    },
+    {
+      "n": 250,
+      "mode": "brin check",
+      "ms": 128.292,
+      "peak_KiB": 33740,
+      "cpu_ms": 135.994,
+      "min_ms": 115.959,
+      "max_ms": 335.254
+    },
+    {
+      "n": 250,
+      "mode": "brin build",
+      "ms": 147.458,
+      "peak_KiB": 35776,
+      "cpu_ms": 159.959,
+      "min_ms": 109.218,
+      "max_ms": 697.533
+    },
+    {
+      "n": 250,
+      "mode": "tsc check",
+      "ms": 974.886,
+      "peak_KiB": 105552,
+      "cpu_ms": 1611.916,
+      "min_ms": 748.26,
+      "max_ms": 1774.053
+    },
+    {
+      "n": 250,
+      "mode": "tsc emit",
+      "ms": 1413.261,
+      "peak_KiB": 108092,
+      "cpu_ms": 2375.983,
+      "min_ms": 898.07,
+      "max_ms": 1744.626
+    },
+    {
+      "n": 250,
+      "mode": "Blood check",
+      "ms": 118.769,
+      "peak_KiB": 51064,
+      "cpu_ms": 102.568,
+      "min_ms": 76.055,
+      "max_ms": 129.845
+    },
+    {
+      "n": 250,
+      "mode": "Blood dev",
+      "ms": 1194.339,
+      "peak_KiB": 86640,
+      "cpu_ms": 1260.221,
+      "min_ms": 808.994,
+      "max_ms": 1398.318
+    },
+    {
+      "n": 250,
+      "mode": "Go build",
+      "ms": 283.248,
+      "peak_KiB": 44224,
+      "cpu_ms": 385.909,
+      "min_ms": 242.721,
+      "max_ms": 326.926
+    },
+    {
+      "n": 1000,
+      "mode": "brinc check",
+      "ms": 16.771,
+      "peak_KiB": 13184,
+      "cpu_ms": 14.469,
+      "min_ms": 13.126,
+      "max_ms": 28.033
+    },
+    {
+      "n": 1000,
+      "mode": "brin check",
+      "ms": 152.535,
+      "peak_KiB": 33996,
+      "cpu_ms": 156.81,
+      "min_ms": 96.418,
+      "max_ms": 185.221
+    },
+    {
+      "n": 1000,
+      "mode": "brin build",
+      "ms": 172.275,
+      "peak_KiB": 37964,
+      "cpu_ms": 179.758,
+      "min_ms": 155.47,
+      "max_ms": 274.266
+    },
+    {
+      "n": 1000,
+      "mode": "tsc check",
+      "ms": 1257.147,
+      "peak_KiB": 139708,
+      "cpu_ms": 2126.149,
+      "min_ms": 1014.031,
+      "max_ms": 1522.391
+    },
+    {
+      "n": 1000,
+      "mode": "tsc emit",
+      "ms": 1472.787,
+      "peak_KiB": 158012,
+      "cpu_ms": 2451.868,
+      "min_ms": 1035.109,
+      "max_ms": 2002.334
+    },
+    {
+      "n": 1000,
+      "mode": "Blood check",
+      "ms": 284.762,
+      "peak_KiB": 68852,
+      "cpu_ms": 281.721,
+      "min_ms": 203.929,
+      "max_ms": 423.012
+    },
+    {
+      "n": 1000,
+      "mode": "Blood dev",
+      "ms": 1200.384,
+      "peak_KiB": 111424,
+      "cpu_ms": 1252.624,
+      "min_ms": 839.233,
+      "max_ms": 1603.926
+    },
+    {
+      "n": 1000,
+      "mode": "Go build",
+      "ms": 260.187,
+      "peak_KiB": 45232,
+      "cpu_ms": 314.122,
+      "min_ms": 156.457,
+      "max_ms": 593.772
+    }
+  ],
+  "runs": [
+    {
+      "n": 10,
+      "block": 1,
+      "mode": "brinc check",
+      "ms": 8.92,
+      "peak_KiB": 12800,
+      "cpu_ms": 7.497
+    },
+    {
+      "n": 10,
+      "block": 1,
+      "mode": "brin check",
+      "ms": 86.578,
+      "peak_KiB": 33228,
+      "cpu_ms": 95.768
+    },
+    {
+      "n": 10,
+      "block": 1,
+      "mode": "tsc emit",
+      "ms": 541.5,
+      "peak_KiB": 94960,
+      "cpu_ms": 796.471
+    },
+    {
+      "n": 10,
+      "block": 1,
+      "mode": "brin build",
+      "ms": 97.278,
+      "peak_KiB": 35148,
+      "cpu_ms": 101.436
+    },
+    {
+      "n": 10,
+      "block": 1,
+      "mode": "tsc check",
+      "ms": 682.806,
+      "peak_KiB": 98108,
+      "cpu_ms": 1091.242
+    },
+    {
+      "n": 10,
+      "block": 1,
+      "mode": "Blood dev",
+      "ms": 1006.46,
+      "peak_KiB": 80632,
+      "cpu_ms": 993.615
+    },
+    {
+      "n": 10,
+      "block": 1,
+      "mode": "Blood check",
+      "ms": 86.52,
+      "peak_KiB": 42872,
+      "cpu_ms": 80.134
+    },
+    {
+      "n": 10,
+      "block": 1,
+      "mode": "Go build",
+      "ms": 263.14,
+      "peak_KiB": 43420,
+      "cpu_ms": 320.966
+    },
+    {
+      "n": 10,
+      "block": 2,
+      "mode": "brin check",
+      "ms": 70.598,
+      "peak_KiB": 33100,
+      "cpu_ms": 73.308
+    },
+    {
+      "n": 10,
+      "block": 2,
+      "mode": "Go build",
+      "ms": 248.054,
+      "peak_KiB": 43608,
+      "cpu_ms": 326.252
+    },
+    {
+      "n": 10,
+      "block": 2,
+      "mode": "tsc emit",
+      "ms": 1035.474,
+      "peak_KiB": 103744,
+      "cpu_ms": 1463.088
+    },
+    {
+      "n": 10,
+      "block": 2,
+      "mode": "Blood dev",
+      "ms": 911.704,
+      "peak_KiB": 72764,
+      "cpu_ms": 929.873
+    },
+    {
+      "n": 10,
+      "block": 2,
+      "mode": "brin build",
+      "ms": 149.639,
+      "peak_KiB": 35276,
+      "cpu_ms": 154.72
+    },
+    {
+      "n": 10,
+      "block": 2,
+      "mode": "tsc check",
+      "ms": 804.632,
+      "peak_KiB": 92912,
+      "cpu_ms": 1282.428
+    },
+    {
+      "n": 10,
+      "block": 2,
+      "mode": "brinc check",
+      "ms": 2.463,
+      "peak_KiB": 12800,
+      "cpu_ms": 1.565
+    },
+    {
+      "n": 10,
+      "block": 2,
+      "mode": "Blood check",
+      "ms": 26.561,
+      "peak_KiB": 43404,
+      "cpu_ms": 28.007
+    },
+    {
+      "n": 10,
+      "block": 3,
+      "mode": "tsc emit",
+      "ms": 732.848,
+      "peak_KiB": 97852,
+      "cpu_ms": 1222.285
+    },
+    {
+      "n": 10,
+      "block": 3,
+      "mode": "brin build",
+      "ms": 133.51,
+      "peak_KiB": 35404,
+      "cpu_ms": 134.258
+    },
+    {
+      "n": 10,
+      "block": 3,
+      "mode": "Go build",
+      "ms": 206.912,
+      "peak_KiB": 43916,
+      "cpu_ms": 263.376
+    },
+    {
+      "n": 10,
+      "block": 3,
+      "mode": "brinc check",
+      "ms": 4.782,
+      "peak_KiB": 12800,
+      "cpu_ms": 0.0
+    },
+    {
+      "n": 10,
+      "block": 3,
+      "mode": "brin check",
+      "ms": 112.513,
+      "peak_KiB": 33228,
+      "cpu_ms": 118.122
+    },
+    {
+      "n": 10,
+      "block": 3,
+      "mode": "tsc check",
+      "ms": 813.855,
+      "peak_KiB": 99768,
+      "cpu_ms": 1181.993
+    },
+    {
+      "n": 10,
+      "block": 3,
+      "mode": "Blood dev",
+      "ms": 1098.826,
+      "peak_KiB": 82676,
+      "cpu_ms": 1124.62
+    },
+    {
+      "n": 10,
+      "block": 3,
+      "mode": "Blood check",
+      "ms": 91.14,
+      "peak_KiB": 43672,
+      "cpu_ms": 58.321
+    },
+    {
+      "n": 10,
+      "block": 4,
+      "mode": "tsc check",
+      "ms": 1284.81,
+      "peak_KiB": 96704,
+      "cpu_ms": 1983.904
+    },
+    {
+      "n": 10,
+      "block": 4,
+      "mode": "Blood check",
+      "ms": 718.578,
+      "peak_KiB": 42280,
+      "cpu_ms": 101.615
+    },
+    {
+      "n": 10,
+      "block": 4,
+      "mode": "brin check",
+      "ms": 102.0,
+      "peak_KiB": 32972,
+      "cpu_ms": 105.879
+    },
+    {
+      "n": 10,
+      "block": 4,
+      "mode": "brin build",
+      "ms": 409.916,
+      "peak_KiB": 35020,
+      "cpu_ms": 420.109
+    },
+    {
+      "n": 10,
+      "block": 4,
+      "mode": "brinc check",
+      "ms": 3.375,
+      "peak_KiB": 12800,
+      "cpu_ms": 2.505
+    },
+    {
+      "n": 10,
+      "block": 4,
+      "mode": "Blood dev",
+      "ms": 1040.339,
+      "peak_KiB": 71560,
+      "cpu_ms": 1077.646
+    },
+    {
+      "n": 10,
+      "block": 4,
+      "mode": "Go build",
+      "ms": 239.44,
+      "peak_KiB": 43224,
+      "cpu_ms": 305.457
+    },
+    {
+      "n": 10,
+      "block": 4,
+      "mode": "tsc emit",
+      "ms": 732.768,
+      "peak_KiB": 99644,
+      "cpu_ms": 1098.254
+    },
+    {
+      "n": 10,
+      "block": 5,
+      "mode": "tsc check",
+      "ms": 584.25,
+      "peak_KiB": 101180,
+      "cpu_ms": 922.658
+    },
+    {
+      "n": 10,
+      "block": 5,
+      "mode": "brin check",
+      "ms": 102.319,
+      "peak_KiB": 33612,
+      "cpu_ms": 106.393
+    },
+    {
+      "n": 10,
+      "block": 5,
+      "mode": "tsc emit",
+      "ms": 701.254,
+      "peak_KiB": 97912,
+      "cpu_ms": 1091.312
+    },
+    {
+      "n": 10,
+      "block": 5,
+      "mode": "brin build",
+      "ms": 116.976,
+      "peak_KiB": 35276,
+      "cpu_ms": 126.654
+    },
+    {
+      "n": 10,
+      "block": 5,
+      "mode": "Blood dev",
+      "ms": 657.244,
+      "peak_KiB": 80848,
+      "cpu_ms": 686.916
+    },
+    {
+      "n": 10,
+      "block": 5,
+      "mode": "brinc check",
+      "ms": 4.151,
+      "peak_KiB": 12800,
+      "cpu_ms": 3.048
+    },
+    {
+      "n": 10,
+      "block": 5,
+      "mode": "Blood check",
+      "ms": 79.575,
+      "peak_KiB": 44312,
+      "cpu_ms": 64.032
+    },
+    {
+      "n": 10,
+      "block": 5,
+      "mode": "Go build",
+      "ms": 231.043,
+      "peak_KiB": 44676,
+      "cpu_ms": 303.391
+    },
+    {
+      "n": 250,
+      "block": 1,
+      "mode": "brin build",
+      "ms": 109.218,
+      "peak_KiB": 35660,
+      "cpu_ms": 115.835
+    },
+    {
+      "n": 250,
+      "block": 1,
+      "mode": "Go build",
+      "ms": 273.496,
+      "peak_KiB": 44224,
+      "cpu_ms": 385.909
+    },
+    {
+      "n": 250,
+      "block": 1,
+      "mode": "tsc emit",
+      "ms": 1413.261,
+      "peak_KiB": 107324,
+      "cpu_ms": 2375.983
+    },
+    {
+      "n": 250,
+      "block": 1,
+      "mode": "Blood dev",
+      "ms": 1194.339,
+      "peak_KiB": 118984,
+      "cpu_ms": 1260.221
+    },
+    {
+      "n": 250,
+      "block": 1,
+      "mode": "brinc check",
+      "ms": 7.83,
+      "peak_KiB": 12800,
+      "cpu_ms": 7.041
+    },
+    {
+      "n": 250,
+      "block": 1,
+      "mode": "Blood check",
+      "ms": 129.24,
+      "peak_KiB": 51244,
+      "cpu_ms": 118.295
+    },
+    {
+      "n": 250,
+      "block": 1,
+      "mode": "brin check",
+      "ms": 335.254,
+      "peak_KiB": 33660,
+      "cpu_ms": 324.861
+    },
+    {
+      "n": 250,
+      "block": 1,
+      "mode": "tsc check",
+      "ms": 748.26,
+      "peak_KiB": 111548,
+      "cpu_ms": 1277.49
+    },
+    {
+      "n": 250,
+      "block": 2,
+      "mode": "Go build",
+      "ms": 302.792,
+      "peak_KiB": 44248,
+      "cpu_ms": 393.395
+    },
+    {
+      "n": 250,
+      "block": 2,
+      "mode": "tsc check",
+      "ms": 1774.053,
+      "peak_KiB": 105852,
+      "cpu_ms": 2804.572
+    },
+    {
+      "n": 250,
+      "block": 2,
+      "mode": "brin check",
+      "ms": 173.944,
+      "peak_KiB": 33612,
+      "cpu_ms": 185.012
+    },
+    {
+      "n": 250,
+      "block": 2,
+      "mode": "brinc check",
+      "ms": 4.835,
+      "peak_KiB": 12800,
+      "cpu_ms": 4.509
+    },
+    {
+      "n": 250,
+      "block": 2,
+      "mode": "tsc emit",
+      "ms": 1744.626,
+      "peak_KiB": 110320,
+      "cpu_ms": 2769.945
+    },
+    {
+      "n": 250,
+      "block": 2,
+      "mode": "Blood check",
+      "ms": 96.9,
+      "peak_KiB": 50904,
+      "cpu_ms": 81.392
+    },
+    {
+      "n": 250,
+      "block": 2,
+      "mode": "Blood dev",
+      "ms": 1104.464,
+      "peak_KiB": 75076,
+      "cpu_ms": 1128.569
+    },
+    {
+      "n": 250,
+      "block": 2,
+      "mode": "brin build",
+      "ms": 697.533,
+      "peak_KiB": 35776,
+      "cpu_ms": 698.508
+    },
+    {
+      "n": 250,
+      "block": 3,
+      "mode": "tsc check",
+      "ms": 786.203,
+      "peak_KiB": 101564,
+      "cpu_ms": 1226.888
+    },
+    {
+      "n": 250,
+      "block": 3,
+      "mode": "tsc emit",
+      "ms": 898.07,
+      "peak_KiB": 112060,
+      "cpu_ms": 1548.794
+    },
+    {
+      "n": 250,
+      "block": 3,
+      "mode": "Blood check",
+      "ms": 118.769,
+      "peak_KiB": 51680,
+      "cpu_ms": 102.568
+    },
+    {
+      "n": 250,
+      "block": 3,
+      "mode": "Blood dev",
+      "ms": 1398.318,
+      "peak_KiB": 85828,
+      "cpu_ms": 1432.98
+    },
+    {
+      "n": 250,
+      "block": 3,
+      "mode": "brinc check",
+      "ms": 4.749,
+      "peak_KiB": 12800,
+      "cpu_ms": 4.428
+    },
+    {
+      "n": 250,
+      "block": 3,
+      "mode": "brin check",
+      "ms": 115.959,
+      "peak_KiB": 33868,
+      "cpu_ms": 122.425
+    },
+    {
+      "n": 250,
+      "block": 3,
+      "mode": "brin build",
+      "ms": 147.458,
+      "peak_KiB": 35788,
+      "cpu_ms": 159.959
+    },
+    {
+      "n": 250,
+      "block": 3,
+      "mode": "Go build",
+      "ms": 283.248,
+      "peak_KiB": 44088,
+      "cpu_ms": 355.492
+    },
+    {
+      "n": 250,
+      "block": 4,
+      "mode": "tsc emit",
+      "ms": 900.682,
+      "peak_KiB": 108092,
+      "cpu_ms": 1514.888
+    },
+    {
+      "n": 250,
+      "block": 4,
+      "mode": "brin check",
+      "ms": 128.292,
+      "peak_KiB": 33740,
+      "cpu_ms": 135.994
+    },
+    {
+      "n": 250,
+      "block": 4,
+      "mode": "brinc check",
+      "ms": 7.256,
+      "peak_KiB": 12800,
+      "cpu_ms": 6.709
+    },
+    {
+      "n": 250,
+      "block": 4,
+      "mode": "Go build",
+      "ms": 242.721,
+      "peak_KiB": 44604,
+      "cpu_ms": 305.644
+    },
+    {
+      "n": 250,
+      "block": 4,
+      "mode": "Blood check",
+      "ms": 76.055,
+      "peak_KiB": 50944,
+      "cpu_ms": 66.315
+    },
+    {
+      "n": 250,
+      "block": 4,
+      "mode": "Blood dev",
+      "ms": 1288.267,
+      "peak_KiB": 86640,
+      "cpu_ms": 1343.159
+    },
+    {
+      "n": 250,
+      "block": 4,
+      "mode": "tsc check",
+      "ms": 1393.766,
+      "peak_KiB": 105552,
+      "cpu_ms": 2380.571
+    },
+    {
+      "n": 250,
+      "block": 4,
+      "mode": "brin build",
+      "ms": 148.814,
+      "peak_KiB": 35788,
+      "cpu_ms": 169.78
+    },
+    {
+      "n": 250,
+      "block": 5,
+      "mode": "Go build",
+      "ms": 326.926,
+      "peak_KiB": 44116,
+      "cpu_ms": 413.341
+    },
+    {
+      "n": 250,
+      "block": 5,
+      "mode": "tsc emit",
+      "ms": 1599.146,
+      "peak_KiB": 107144,
+      "cpu_ms": 2685.001
+    },
+    {
+      "n": 250,
+      "block": 5,
+      "mode": "tsc check",
+      "ms": 974.886,
+      "peak_KiB": 102844,
+      "cpu_ms": 1611.916
+    },
+    {
+      "n": 250,
+      "block": 5,
+      "mode": "brin check",
+      "ms": 116.442,
+      "peak_KiB": 33868,
+      "cpu_ms": 116.168
+    },
+    {
+      "n": 250,
+      "block": 5,
+      "mode": "Blood dev",
+      "ms": 808.994,
+      "peak_KiB": 89412,
+      "cpu_ms": 831.726
+    },
+    {
+      "n": 250,
+      "block": 5,
+      "mode": "Blood check",
+      "ms": 129.845,
+      "peak_KiB": 51064,
+      "cpu_ms": 115.933
+    },
+    {
+      "n": 250,
+      "block": 5,
+      "mode": "brinc check",
+      "ms": 10.226,
+      "peak_KiB": 12800,
+      "cpu_ms": 8.561
+    },
+    {
+      "n": 250,
+      "block": 5,
+      "mode": "brin build",
+      "ms": 137.312,
+      "peak_KiB": 35668,
+      "cpu_ms": 142.898
+    },
+    {
+      "n": 1000,
+      "block": 1,
+      "mode": "Blood dev",
+      "ms": 1460.104,
+      "peak_KiB": 140592,
+      "cpu_ms": 1522.768
+    },
+    {
+      "n": 1000,
+      "block": 1,
+      "mode": "brinc check",
+      "ms": 15.217,
+      "peak_KiB": 13184,
+      "cpu_ms": 14.469
+    },
+    {
+      "n": 1000,
+      "block": 1,
+      "mode": "Go build",
+      "ms": 593.772,
+      "peak_KiB": 79364,
+      "cpu_ms": 837.503
+    },
+    {
+      "n": 1000,
+      "block": 1,
+      "mode": "Blood check",
+      "ms": 309.984,
+      "peak_KiB": 67680,
+      "cpu_ms": 293.412
+    },
+    {
+      "n": 1000,
+      "block": 1,
+      "mode": "brin build",
+      "ms": 274.266,
+      "peak_KiB": 37964,
+      "cpu_ms": 296.256
+    },
+    {
+      "n": 1000,
+      "block": 1,
+      "mode": "tsc check",
+      "ms": 1522.391,
+      "peak_KiB": 137020,
+      "cpu_ms": 2711.053
+    },
+    {
+      "n": 1000,
+      "block": 1,
+      "mode": "tsc emit",
+      "ms": 2002.334,
+      "peak_KiB": 150204,
+      "cpu_ms": 3355.354
+    },
+    {
+      "n": 1000,
+      "block": 1,
+      "mode": "brin check",
+      "ms": 125.188,
+      "peak_KiB": 34124,
+      "cpu_ms": 128.082
+    },
+    {
+      "n": 1000,
+      "block": 2,
+      "mode": "brin build",
+      "ms": 196.163,
+      "peak_KiB": 37964,
+      "cpu_ms": 210.17
+    },
+    {
+      "n": 1000,
+      "block": 2,
+      "mode": "brin check",
+      "ms": 185.221,
+      "peak_KiB": 33996,
+      "cpu_ms": 190.469
+    },
+    {
+      "n": 1000,
+      "block": 2,
+      "mode": "Go build",
+      "ms": 319.474,
+      "peak_KiB": 45232,
+      "cpu_ms": 396.496
+    },
+    {
+      "n": 1000,
+      "block": 2,
+      "mode": "Blood check",
+      "ms": 284.762,
+      "peak_KiB": 69316,
+      "cpu_ms": 281.721
+    },
+    {
+      "n": 1000,
+      "block": 2,
+      "mode": "tsc check",
+      "ms": 1302.485,
+      "peak_KiB": 140992,
+      "cpu_ms": 2268.834
+    },
+    {
+      "n": 1000,
+      "block": 2,
+      "mode": "Blood dev",
+      "ms": 839.233,
+      "peak_KiB": 86168,
+      "cpu_ms": 858.281
+    },
+    {
+      "n": 1000,
+      "block": 2,
+      "mode": "tsc emit",
+      "ms": 1203.514,
+      "peak_KiB": 158012,
+      "cpu_ms": 2214.241
+    },
+    {
+      "n": 1000,
+      "block": 2,
+      "mode": "brinc check",
+      "ms": 28.033,
+      "peak_KiB": 13184,
+      "cpu_ms": 11.633
+    },
+    {
+      "n": 1000,
+      "block": 3,
+      "mode": "brinc check",
+      "ms": 13.126,
+      "peak_KiB": 13184,
+      "cpu_ms": 11.106
+    },
+    {
+      "n": 1000,
+      "block": 3,
+      "mode": "tsc emit",
+      "ms": 1035.109,
+      "peak_KiB": 152252,
+      "cpu_ms": 1786.317
+    },
+    {
+      "n": 1000,
+      "block": 3,
+      "mode": "Go build",
+      "ms": 185.359,
+      "peak_KiB": 45172,
+      "cpu_ms": 242.955
+    },
+    {
+      "n": 1000,
+      "block": 3,
+      "mode": "Blood dev",
+      "ms": 1148.551,
+      "peak_KiB": 111424,
+      "cpu_ms": 1208.152
+    },
+    {
+      "n": 1000,
+      "block": 3,
+      "mode": "brin check",
+      "ms": 167.046,
+      "peak_KiB": 34124,
+      "cpu_ms": 171.016
+    },
+    {
+      "n": 1000,
+      "block": 3,
+      "mode": "tsc check",
+      "ms": 1014.031,
+      "peak_KiB": 139708,
+      "cpu_ms": 1687.631
+    },
+    {
+      "n": 1000,
+      "block": 3,
+      "mode": "brin build",
+      "ms": 155.47,
+      "peak_KiB": 37964,
+      "cpu_ms": 169.516
+    },
+    {
+      "n": 1000,
+      "block": 3,
+      "mode": "Blood check",
+      "ms": 423.012,
+      "peak_KiB": 68852,
+      "cpu_ms": 420.166
+    },
+    {
+      "n": 1000,
+      "block": 4,
+      "mode": "brin build",
+      "ms": 168.487,
+      "peak_KiB": 37964,
+      "cpu_ms": 173.405
+    },
+    {
+      "n": 1000,
+      "block": 4,
+      "mode": "tsc check",
+      "ms": 1257.147,
+      "peak_KiB": 167484,
+      "cpu_ms": 2126.149
+    },
+    {
+      "n": 1000,
+      "block": 4,
+      "mode": "Blood dev",
+      "ms": 1603.926,
+      "peak_KiB": 89640,
+      "cpu_ms": 1619.599
+    },
+    {
+      "n": 1000,
+      "block": 4,
+      "mode": "Go build",
+      "ms": 260.187,
+      "peak_KiB": 45396,
+      "cpu_ms": 314.122
+    },
+    {
+      "n": 1000,
+      "block": 4,
+      "mode": "brin check",
+      "ms": 96.418,
+      "peak_KiB": 33996,
+      "cpu_ms": 101.483
+    },
+    {
+      "n": 1000,
+      "block": 4,
+      "mode": "Blood check",
+      "ms": 261.169,
+      "peak_KiB": 68928,
+      "cpu_ms": 243.074
+    },
+    {
+      "n": 1000,
+      "block": 4,
+      "mode": "tsc emit",
+      "ms": 1472.787,
+      "peak_KiB": 168252,
+      "cpu_ms": 2451.868
+    },
+    {
+      "n": 1000,
+      "block": 4,
+      "mode": "brinc check",
+      "ms": 19.451,
+      "peak_KiB": 13184,
+      "cpu_ms": 15.955
+    },
+    {
+      "n": 1000,
+      "block": 5,
+      "mode": "tsc check",
+      "ms": 1199.346,
+      "peak_KiB": 138940,
+      "cpu_ms": 2065.667
+    },
+    {
+      "n": 1000,
+      "block": 5,
+      "mode": "brin build",
+      "ms": 172.275,
+      "peak_KiB": 38220,
+      "cpu_ms": 179.758
+    },
+    {
+      "n": 1000,
+      "block": 5,
+      "mode": "Go build",
+      "ms": 156.457,
+      "peak_KiB": 45152,
+      "cpu_ms": 203.266
+    },
+    {
+      "n": 1000,
+      "block": 5,
+      "mode": "Blood dev",
+      "ms": 1200.384,
+      "peak_KiB": 115592,
+      "cpu_ms": 1252.624
+    },
+    {
+      "n": 1000,
+      "block": 5,
+      "mode": "brinc check",
+      "ms": 16.771,
+      "peak_KiB": 13184,
+      "cpu_ms": 16.368
+    },
+    {
+      "n": 1000,
+      "block": 5,
+      "mode": "tsc emit",
+      "ms": 1908.05,
+      "peak_KiB": 174908,
+      "cpu_ms": 3153.788
+    },
+    {
+      "n": 1000,
+      "block": 5,
+      "mode": "brin check",
+      "ms": 152.535,
+      "peak_KiB": 33996,
+      "cpu_ms": 156.81
+    },
+    {
+      "n": 1000,
+      "block": 5,
+      "mode": "Blood check",
+      "ms": 203.929,
+      "peak_KiB": 68636,
+      "cpu_ms": 196.478
+    }
+  ]
+}

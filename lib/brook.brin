@@ -31,6 +31,7 @@ pub type App {
   before_hooks: Table[Job[Request, Unit]],
   after_hooks: Table[Job[Request, Reply, Reply]],
   credentials: Table[Text],
+  logging: Bool,
   roles: Table[Text]
 }
 
@@ -44,6 +45,7 @@ pub fn app() -> App {
     before_hooks: table[Job[Request, Unit]](),
     after_hooks: table[Job[Request, Reply, Reply]](),
     credentials: table[Text](),
+    logging: io.setting("BRIN_LOG", "on") != "off",
     roles: table[Text]()
   )
 }
@@ -355,16 +357,12 @@ fn problem(e: Error, id: Text) -> Reply {
   return out
 }
 
-async fn send_reply(x: Exchange, result: Reply, id: Text)! {
+fn send_reply(x: Exchange, result: Reply, id: Text)! {
   if io.started(x) {
     return
   }
   security(result.headers, result.media, id)
-  io.begin(x, result.status, result.headers)?
-  if result.status != 204 && result.body != "" {
-    await io.write(x, result.body)?
-  }
-  io.end(x)?
+  io.respond(x, result.status, result.headers, result.body)?
 }
 
 pub fn start_stream(req: Request, media: Text)! {
@@ -451,15 +449,15 @@ async fn dispatch(app: App, x: Exchange)! {
     )
     let result = await invoke_route(app, target, req)?
     status = result.status
-    await send_reply(x, result, h.id)?
+    send_reply(x, result, h.id)?
   } catch e {
     let response = problem(e, h.id)
     status = response.status
     if !io.started(x) {
-      await send_reply(x, response, h.id)?
+      send_reply(x, response, h.id)?
     }
   }
-  if io.setting("BRIN_LOG", "on") != "off" {
+  if app.logging {
     io.log(encode(Access(kind: "request", id: h.id, method: method, route: pattern, status: status, ms: now_ms() - started)))
   }
 }

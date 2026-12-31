@@ -29,6 +29,8 @@ if (!flags.includes('--host-only')) {
 const result = await build({
   absWorkingDir: root, entryPoints: ['runtime/host.mjs'], bundle: true,
   format: 'esm', platform: 'node', target: 'node24', write: false,
+  // Keep the emitted artifact independent of the consumer's node_modules.
+  define: {'process.env.WS_NO_BUFFER_UTIL':'"1"', 'process.env.WS_NO_UTF_8_VALIDATE':'"1"'},
   external: ['bufferutil','utf-8-validate'],
   banner: { js: 'import {createRequire as _brinRequire} from "node:module";const require=_brinRequire(import.meta.url);' }
 })

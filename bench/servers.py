@@ -114,11 +114,15 @@ if __name__=='__main__':
     parser.add_argument('--duration',type=int,default=3000)
     parser.add_argument('--targets',nargs='+',choices=SERVERS,default=list(SERVERS))
     parser.add_argument('--output',default='bench/results/http.json')
+    parser.add_argument('--baseline',type=str,help='Optional earlier standalone Brook artifact')
     parser.add_argument('--seed',type=int,default=9291)
     args=parser.parse_args()
     out=Path(args.output)
     out.parent.mkdir(exist_ok=True,parents=True)
     prepare()
+    if args.baseline:
+        SERVERS['Before']=['node', Path(args.baseline).resolve()]
+        args.targets.append('Before')
     rows=[]
     meta={'arguments':vars(args),'platform':platform.platform(),'cpuQuota':Path('/sys/fs/cgroup/cpu.max').read_text().strip(),
           'node':subprocess.check_output(['node','-v'],text=True).strip(),'go':subprocess.check_output(['go','version'],text=True).strip(),

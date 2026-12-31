@@ -11,6 +11,7 @@ pub type Head {
 pub native async fn listen(port: Int, handler: Job[Exchange, Unit])!
 pub native fn head(x: Exchange) -> Head
 pub native async fn read_body(x: Exchange, limit: Int) -> Text!
+pub native fn respond(x: Exchange, status: Int, headers: Table[Text], body: Text)!
 pub native fn begin(x: Exchange, status: Int, headers: Table[Text])!
 pub native async fn write(x: Exchange, chunk: Text)!
 pub native fn end(x: Exchange)!

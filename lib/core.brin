@@ -37,6 +37,9 @@ pub native async fn receive[T](ch: Channel[T]) -> T!
 pub native fn close[T](ch: Channel[T])
 
 pub fn get_or[T](items: Table[T], key: Text, fallback: T) -> T {
+  if !has(items, key) {
+    return fallback
+  }
   try {
     return lookup(items, key)?
   } catch _err {
