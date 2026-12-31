@@ -49,8 +49,11 @@ export function compiler(input) {
 
 export function readManifest(dir) {
   const file = join(dir, 'brin.json')
-  const manifest = existsSync(file) ? JSON.parse(readText(file, 65536)) : {}
   const lockPath = join(dir, 'brin.lock')
+  for (const f of [file,lockPath]) {
+    if (lstatSync(f, {throwIfNoEntry:false})?.isSymbolicLink()) throw Error('Manifest and lock files cannot be links')
+  }
+  const manifest = existsSync(file) ? JSON.parse(readText(file, 65536)) : {}
   const lock = existsSync(lockPath) ? JSON.parse(readText(lockPath, 262144)) : { version: 1, modules: {} }
   if (lock.version !== 1 || !lock.modules || typeof lock.modules !== 'object') throw Error('Invalid brin.lock')
   return { manifest, lock, file, lockPath }
@@ -78,7 +81,7 @@ export function moduleFile(dir, name, project) {
     const path = join(dir, 'vendor', name + '.brin')
     if (!inside(dir, realpathSync(path)) || digest(readText(path)) !== locked.sha256)
       throw Error('Integrity check failed for ' + name)
-    return { path, trusted: false }
+    return { path, trusted: false, locked:true }
   }
   const path = join(dir, name + '.brin')
   if (!existsSync(path)) return null
@@ -89,7 +92,9 @@ export function moduleFile(dir, name, project) {
 // The compiler's own lexer discovers imports. Modules never gain native
 // authority from their name or a project manifest.
 export function sourcesFor(file, { overlay = new Map(), only = false } = {}) {
-  const entryFile = findEntry(file)
+  const virtual = resolve(file)
+  const entryFile = overlay.has(virtual) && virtual.endsWith('.brin') && !existsSync(virtual)
+    ? virtual : findEntry(file)
   const dir = dirname(entryFile)
   const project = readManifest(dir)
   const entry = basename(entryFile, '.brin')
@@ -97,21 +102,29 @@ export function sourcesFor(file, { overlay = new Map(), only = false } = {}) {
   function add(name, source) {
     if (!source || known.has(name)) return
     const { path, trusted } = source
-    const text = overlay.get(path) ?? readText(path)
+    const text = (!trusted || dir === lib) && source.locked !== true && overlay.has(path) ? overlay.get(path) : readText(path)
+    if (Buffer.byteLength(text)>1048576 || !text.isWellFormed()) throw Error('Invalid source buffer or file too large')
     known.set(name, { name, path, source: text, trusted })
     if (known.size > 128) throw Error('Module limit exceeded')
   }
+  if (!only && dir !== lib && existsSync(join(lib, entry + '.brin'))) throw Error('Module name ' + entry + ' is reserved')
   add(entry, { path: entryFile, trusted: dir === lib })
   if (!only) {
-    if (entry === 'core' && dir !== lib) throw Error('Module name core is reserved')
     add('core', moduleFile(dir, 'core', project))
     let start = 0
     while (start < known.size) {
       const group = [...known.values()].slice(start)
       start = known.size
-      const info = compiler({ action: 'imports', entry, sources: group })
+      // An exact ASCII keyword is necessary. The negative fast path avoids
+      // launching a discovery process for graphs with no use declarations.
+      const candidates = group.filter(f=>/\buse\b/.test(f.source))
+      if (!candidates.length) continue
+      const info = compiler({ action: 'imports', entry, sources: candidates })
       for (const names of info.imports) for (const name of names) {
-        if (!known.has(name)) add(name, moduleFile(dir, name, project))
+        if (known.has(name)) continue
+        const path = join(dir,name+'.brin')
+        const resolved = moduleFile(dir,name,project)
+        add(name, resolved ?? (overlay.has(path) ? {path, trusted:false} : null))
       }
     }
   }

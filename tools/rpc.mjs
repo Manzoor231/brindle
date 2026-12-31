@@ -1,12 +1,14 @@
-import { realpathSync, existsSync } from 'node:fs'
-import { join, resolve, dirname } from 'node:path'
+import { realpathSync, existsSync, lstatSync } from 'node:fs'
+import { join, resolve, dirname, basename } from 'node:path'
 import { inside } from './compiler.mjs'
 
-export function projectPath(base, input, create=false) {
+export function projectPath(base, input, create=false, buffer=false) {
   if (typeof input!=='string' || input.includes('\0')) throw Error('Invalid project path')
   const path = resolve(base,input)
   if (!inside(base,path)) throw Error('File is outside the configured project')
-  const actual = create && !existsSync(path) ? realpathSync(dirname(path)) : realpathSync(path)
+  const missing = (create || buffer) && !existsSync(path)
+  if (missing && lstatSync(path,{throwIfNoEntry:false})) throw Error('Refusing a dangling link')
+  const actual = missing ? join(realpathSync(dirname(path)),basename(path)) : realpathSync(path)
   if (!inside(base,actual)) throw Error('Path escapes the configured project')
   if (!create && !actual.endsWith('.brin')) throw Error('Expected a .brin source file')
   return create ? path : actual

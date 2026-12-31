@@ -33,7 +33,7 @@ export async function lsp(base) {
     if (method==='exit') process.exit(shutdown ? 0 : 1)
     if (shutdown || !p.textDocument?.uri) return undefined
     const uri = p.textDocument.uri
-    const file = projectPath(root,fileURLToPath(uri))
+    const file = projectPath(root,fileURLToPath(uri),false,true)
     function publish(diagnostics) {
       send({method:'textDocument/publishDiagnostics',params:{uri,version:p.textDocument.version,diagnostics}})
     }
@@ -44,7 +44,10 @@ export async function lsp(base) {
     }
     if (['textDocument/didOpen','textDocument/didChange','textDocument/didSave'].includes(method)) {
       const text = p.contentChanges?.at(-1)?.text ?? p.textDocument.text ?? p.text
-      if (typeof text==='string') overlay.set(file,text)
+      if (typeof text==='string') {
+        if (Buffer.byteLength(text)>1048576 || !text.isWellFormed()) throw Error('Invalid source buffer or file too large')
+        overlay.set(file,text)
+      }
       const {output} = analyze(file,'lint',{overlay})
       publish(output.diagnostics.filter(d=>d.span.file===0).map(toDiagnostic))
       return null
@@ -75,12 +78,33 @@ export async function lsp(base) {
       // An unfinished member access is often not parseable. Recover public
       // signatures from the imported module without editing the user's buffer.
       const unit = input.sources.find(f=>f.name===prefix)
+      if (prefix && !unit) {
+        // Complete a simple local like req. by inserting an unknown name into
+        // a private overlay. The checker resolves the receiver before the
+        // field and exposes its nominal type even on the expected error.
+        const lines = input.sources[0].source.split('\n')
+        const line = lines[p.position.line] ?? ''
+        const start = before.lastIndexOf('.') + 1
+        const end = p.position.character
+        lines[p.position.line] = line.slice(0,start) + '__completion' + line.slice(end).replace(/^\w*/,'')
+        const temp = new Map(overlay)
+        temp.set(file,lines.join('\n'))
+        const probe = analyze(file,'ast',{overlay:temp})
+        const found = probe.output.nodes.find(n=>n.tag==='member' && n.text==='__completion' &&
+          n.site.file===0 && n.site.start.line===p.position.line+1 && n.site.start.column===start+1)
+        const ty = found && probe.output.facts[found.kids[0]]?.ty
+        if (!ty || !ty.includes('.')) return []
+        const [mod,record] = ty.split('[')[0].split('.')
+        const doc=api(probe.input,probe.output,{all:true}).modules.find(m=>m.name===mod)?.entries
+          .find(e=>e.kind==='type' && e.name===record)
+        return (doc?.params??[]).filter(f=>f.kind==='field').map(f=>({label:f.name,kind:5,detail:f.type}))
+      }
       if (unit && !output.ok) {
         const alt = analyze(unit.path,'ast',{overlay})
-        return api(alt.input,alt.output,{entryOnly:true}).modules.flatMap(m=>m.entries.map(e=>({label:e.name,kind:e.kind==='type'?22:3,detail:e.signature})))
+        return api(alt.input,alt.output,{entryOnly:true}).modules.flatMap(m=>m.entries.map(e=>({label:e.name,kind:e.kind==='type'?22:3,detail:e.signature,documentation:e.description})))
       }
       return api(input,output,{all:true}).modules.filter(m=>prefix ? m.name===prefix : [input.entry,'core'].includes(m.name))
-        .flatMap(m=>m.entries.map(e=>({label:e.name,kind:e.kind==='type'?22:3,detail:e.signature})))
+        .flatMap(m=>m.entries.map(e=>({label:e.name,kind:e.kind==='type'?22:3,detail:e.signature,documentation:e.description})))
     }
     if (!p.position) return undefined
     const id = nodeAt(output,p.position)
@@ -90,7 +114,9 @@ export async function lsp(base) {
     if (method==='textDocument/definition') return location(files,decl.site)
     if (method==='textDocument/hover') {
       const info = ['fn','type'].includes(decl.tag) ? signature(input,output,target) : decl.text + ': ' + (facts[target]?.ty || decl.tag)
-      return {contents:{kind:'plaintext',value:info},range:range(nodes[id].site)}
+      const doc = ['fn','type'].includes(decl.tag)
+        ? api(input,output,{all:true}).modules.flatMap(m=>m.entries).find(e=>e.node===target)?.description : ''
+      return {contents:{kind:'plaintext',value:doc ? info+'\n\n'+doc : info},range:range(nodes[id].site)}
     }
     if (method==='textDocument/references') {
       const refs = p.context?.includeDeclaration ? [location(files,decl.site)] : []

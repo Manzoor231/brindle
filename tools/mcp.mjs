@@ -1,7 +1,7 @@
-import { realpathSync } from 'node:fs'
+import { realpathSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { spawnSync } from 'node:child_process'
-import { analyze, lib, root } from './compiler.mjs'
+import { analyze, artifact, lib, root } from './compiler.mjs'
 import { publicDocs, format, checkedEdit, fix } from './inspect.mjs'
 import { grammar } from './grammar.mjs'
 import { typedGrammar } from './typed-grammar.mjs'
@@ -84,6 +84,27 @@ export async function mcp(base, {write=false, run=false}={}) {
     if (cmd==='fmt') return format(file)
     if (cmd==='fix') return fix(file,{apply:args.apply})
     if (cmd==='edit' || cmd==='rename') return checkedEdit(file,{...args,rename:cmd==='rename'})
+    if (cmd==='test') {
+      // Spawn the artifact itself. A CLI subprocess forwarding SIGTERM to a
+      // wedged grandchild could otherwise block this synchronous RPC forever.
+      const {input,output}=analyze(file,'emit',{tests:true})
+      if (!output.ok) return {ok:false,diagnostics:output.diagnostics,files:output.files,revision:output.revision}
+      const temp=mkdtempSync(join(directory,'.brin-test-'))
+      try {
+        const exe=join(temp,'suite.mjs')
+        writeFileSync(exe,artifact(input,output),{mode:0o600})
+        const child=spawnSync(process.execPath,['--enable-source-maps',exe],{
+          cwd:temp, timeout:30000, killSignal:'SIGKILL', maxBuffer:2*1024*1024, encoding:'utf8',
+          env:{BRIN_HOST:'127.0.0.1',BRIN_PORT:'0'}
+        })
+        if (child.error) throw child.error
+        const body=child.stdout.trim().split('\n').at(-1)
+        if (!body) throw Error('No test report. ' + child.stderr.slice(-1024))
+        const data=JSON.parse(body)
+        if (data.kind!=='tests' || child.status!==(data.ok ? 0 : 1)) throw Error('Invalid test report')
+        return {...data,revision:output.revision}
+      } finally { rmSync(temp,{recursive:true,force:true}) }
+    }
     const extra = args.api ? ['--api'] : []
     const r = spawnSync(process.execPath,[join(root,'bin/brin'),cmd,file,'--json',...extra], {
       cwd:directory, encoding:'utf8',timeout:30000,maxBuffer:2*1024*1024,

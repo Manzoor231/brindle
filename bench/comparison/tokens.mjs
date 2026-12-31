@@ -62,6 +62,6 @@ for (const [language,parts] of Object.entries(examples)) {
 }
 const resultDir = join(here,'../results')
 mkdirSync(resultDir,{recursive:true})
-writeFileSync(join(resultDir,'tokens.json'),JSON.stringify({services,snippets},null,2)+'\n')
+writeFileSync(process.argv[2] ?? join(resultDir,'tokens.json'),JSON.stringify({services,snippets},null,2)+'\n')
 console.table(Object.fromEntries(Object.entries(snippets).map(([k,v])=>[k,v.total])))
 console.table(Object.fromEntries(Object.entries(services).map(([k,v])=>[k,v.entry])))

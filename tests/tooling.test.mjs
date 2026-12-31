@@ -192,3 +192,47 @@ test('development watcher keeps last good server on error and reloads a repair',
     if (child.exitCode===null) { const end=once(child,'exit'); child.kill('SIGTERM'); await end }
   }
 })
+test('unsaved modules resolve across buffers and completion recovers a partial record access',t=>{
+  const {dir}=temp(t,'fn main() {}')
+  const source = join(dir,'service.brin')
+  const other = join(dir,'models.brin')
+  const uri = pathToFileURL(source).href
+  const open = (path,text)=>request(undefined,'textDocument/didOpen',
+    {textDocument:{uri:pathToFileURL(path).href,version:1,text}})
+  const body = 'use models\nfn name(person: models.Person) -> Text { person. }'
+  const replies=lsp(dir,[request(1,'initialize'),
+    open(other,'pub type Person { name: Text, age: Int }'),
+    open(source,body),
+    request(2,'textDocument/completion',{textDocument:{uri},position:{line:1,character:body.split('\n')[1].indexOf('person.')+7}}),
+    request(undefined,'textDocument/didChange',{textDocument:{uri,version:2},contentChanges:[{text:body.replace('person. }','person.name }')}]}),
+    request(3,'textDocument/definition',{textDocument:{uri},position:{line:1,character:body.split('\n')[1].indexOf('person.')+8}}),
+    request(4,'shutdown')])
+  assert.deepEqual(replies.find(r=>r.id===2)?.result.map(f=>f.label),['name','age'],JSON.stringify(replies))
+  assert.equal(replies.find(r=>r.id===3)?.result.uri,pathToFileURL(other).href)
+  assert.ok(replies.filter(r=>r.params?.uri===uri).at(-1).params.diagnostics.every(d=>d.severity!==1))
+  assert.throws(()=>readFileSync(source),{code:'ENOENT'})
+  assert.throws(()=>readFileSync(other),{code:'ENOENT'})
+})
+
+test('symbol docs, grammar and reproducible build flags work without loading a model', t=>{
+  const {dir,file}=temp(t,'fn main() { print("ready") }')
+  const sig='fn check(value: Int) -> Bool'
+  const call=(id,name,args)=>request(id,'tools/call',{name:'brin_'+name,arguments:args})
+  const r=mcp(dir,[call(1,'doc',{module:'brook',symbol:'post'}),call(2,'grammar',{signature:sig,typed:true})])
+  const entries=r[0].result.structuredContent.modules[0].entries
+  assert.equal(entries.length,1)
+  assert.equal(entries[0].name,'post')
+  assert.equal(entries[0].result,'Unit')
+  assert.match(entries[0].description,/201/)
+  const grammar=r[1].result.structuredContent.grammar
+  assert.match(grammar,/^root ::= "fn check/)
+  assert.equal(cli(['grammar','--typed','--signature',sig]).stdout,grammar)
+  assert.notEqual(cli(['grammar','--typed','--signature','fn f(x: Blob) -> Text']).status,0)
+  const output=join(dir,'deploy.mjs')
+  assert.equal(cli(['build',file,'--no-map','-o',output]).status,0)
+  const script=readFileSync(output,'utf8')
+  assert.ok(!script.includes(dir))
+  assert.doesNotMatch(script,/sourceMappingURL|\/\*@\d+:/)
+  const ran=spawnSync(process.execPath,[output],{encoding:'utf8'})
+  assert.equal(ran.stdout,'ready\n')
+})
