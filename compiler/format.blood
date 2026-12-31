@@ -1,0 +1,108 @@
+namespace brindle
+
+struct Layout {
+    out: str = ""
+    line: str = ""
+    indent: u64 = 0
+    prev: str = ""
+    tight: bool = false
+}
+
+fn Layout.flush(mut f: Layout) {
+    if f.line.is_empty() { return }
+    for i in 0..f.indent { f.out.push("  ") }
+    f.out.push(f.line)
+    f.out.push("\n")
+    f.line.clear()
+}
+
+priv fn spaced(f: Layout, t: Token, unary: bool) -> bool {
+    if f.line.is_empty() { return false }
+    if t.tag == "comment" { return true }
+    let prev = f.prev.clone()
+    if f.tight || prev == "(" || prev == "[" || prev == "." { return false }
+    if t.tag == "punct" {
+        let v = t.text.clone()
+        if v == ")" || v == "]" || v == "." || v == "," || v == ";" || v == "?" || v == ":" { return false }
+        if v == "!" && !unary { return false }
+        if v == "(" || v == "[" {
+            if prev == "fn" { return false }
+            if prev == "return" || prev == "if" || prev == "assert" || prev == "while" ||
+               prev == "in" || prev == "all" || prev == "fail" || prev == "await" { return true }
+            if prev == ")" || prev == "]" || prev == "?" || identifier(prev) { return false }
+        }
+        if v == "}" && prev == "{" { return false }
+    }
+    true
+}
+
+// Read the token stream again to retain comments. AST sites disambiguate
+// unary operators, record braces, and statement blocks.
+fn format_source(tree: Tree, src: Source, file: u64) -> str fails { Problem } {
+    let tokens = lex(src.source, file, true)?
+    let blocks: Map<u64, bool> = Map.new()
+    let unary: Map<u64, bool> = Map.new()
+    for n in tree.nodes {
+        if n.span.file != file { continue }
+        if n.tag == "block" { blocks.insert(n.site.start.offset, true) }
+        if n.tag == "unary" { unary.insert(n.site.start.offset, true) }
+    }
+    let layout = Layout {}
+    let stack: Vec<bool> = []
+    let line = 1u64
+    let force_break = false
+    for i in 0..tokens.len() {
+        let t = tokens[i]
+        if t.tag == "eof" { break }
+        let symbol = if t.tag == "punct" { t.text.clone() } else { "" }
+        let close = symbol == ")" || symbol == "]" || symbol == "}"
+        let open = symbol == "(" || symbol == "[" || symbol == "{"
+        let multi = false
+        if close {
+            multi = stack.pop() ?? false
+            if multi {
+                layout.flush()
+                if layout.indent > 0 { layout.indent -= 1 }
+            }
+        }
+        if (force_break && t.tag != "comment") || line < t.span.start.line {
+            layout.flush()
+            if !layout.out.is_empty() && t.span.start.line > line + 1 && !layout.out.ends_with("\n\n") {
+                layout.out.push("\n")
+            }
+        }
+        let is_unary = unary.contains(t.span.start.offset)
+        if spaced(layout, t, is_unary) { layout.line.push(" ") }
+        if t.tag == "str" {
+            layout.line.push(quoted(t.text))
+        } else if t.tag == "comment" {
+            layout.line.push(t.text.trim())
+        } else {
+            layout.line.push(t.text)
+        }
+        layout.prev = if t.tag == "str" { "literal" } else { t.text.clone() }
+        layout.tight = is_unary
+        line = t.span.end.line
+        force_break = symbol == ";" || t.tag == "comment"
+        if open {
+            let next = tokens[i + 1]
+            let block = blocks.contains(t.span.start.offset) && !(next.tag == "punct" && next.text == "}")
+            multi = block || next.span.start.line > line
+            stack.push(multi)
+            if multi {
+                layout.flush()
+                layout.indent += 1
+            }
+        }
+    }
+    layout.flush()
+    move layout.out
+}
+
+test "formatting preserves operator meaning and comments" {
+    let src = sample("fn bump(x:Int)->Int{return -x+2} // note")
+    let p = Parser { nodes: [empty_node()] }
+    let root = parse_file(mut p, src, 0)?
+    let tree = Tree { nodes: move p.nodes, roots: [root], modules: ["main"] }
+    assert format_source(tree, src, 0)? == "fn bump(x: Int) -> Int {\n  return -x + 2\n} // note\n"
+}

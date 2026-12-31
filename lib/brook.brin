@@ -533,7 +533,7 @@ pub fn openapi(app: App, title: Text, version: Text) -> Text! {
 
 pub fn docs(app: App, title: Text, version: Text)! {
   let spec = openapi(app, title, version)?
-  let handler = async fn(req: Request) -> Reply! {
+  let handler = async fn(_req: Request) -> Reply! {
     return reply(200, "application/json; charset=utf-8", spec)
   }
   route(app, "GET", "/openapi.json", handler)?
@@ -541,7 +541,7 @@ pub fn docs(app: App, title: Text, version: Text)! {
 
 test "literal routes take priority and path values are decoded" {
   let a = app()
-  let handler = async fn(req: Request) -> Reply! { return empty() }
+  let handler = async fn(_req: Request) -> Reply! { return empty() }
   route(a, "GET", "/book/:name", handler)?
   route(a, "GET", "/book/latest", handler)?
   let p = table[Text]()
@@ -552,7 +552,7 @@ test "literal routes take priority and path values are decoded" {
 
 test "overlapping dynamic routes do not depend on order" {
   let a = app()
-  let handler = async fn(req: Request) -> Reply! { return empty() }
+  let handler = async fn(_req: Request) -> Reply! { return empty() }
   route(a, "GET", "/book/:id", handler)?
   try {
     route(a, "GET", "/book/:title", handler)?
@@ -560,4 +560,11 @@ test "overlapping dynamic routes do not depend on order" {
   } catch e {
     assert e.code == "duplicate"
   }
+}
+pub fn delete[O: Json](app: App, pattern: Text, controller: Job[Request, O])! {
+  let invoke = async fn(req: Request) -> Reply! {
+    let result = await controller(req)?
+    return json(200, result)
+  }
+  register(app, "DELETE", pattern, invoke, "", schema[O](), 200)?
 }

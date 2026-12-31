@@ -1,0 +1,83 @@
+use io
+use brook
+use db
+use notes
+
+type Health { ok: Bool }
+type Tick { sequence: Int }
+type Upload { data: Text }
+type Saved { bytes: Int }
+
+async fn health(_req: brook.Request) -> Health! {
+  Health(ok: true)
+}
+
+async fn tag(req: brook.Request)! {
+  put(req.state, "api", "notes-v1")
+}
+
+async fn response_headers(req: brook.Request, res: brook.Reply) -> brook.Reply! {
+  put(res.headers, "x-api", lookup(req.state, "api")?)
+  res
+}
+
+async fn events(req: brook.Request) -> brook.Reply! {
+  brook.start_events(req)?
+  for n in [1, 2, 3] {
+    await brook.event(req, Tick(sequence: n))?
+    await sleep(20)?
+  }
+  brook.finish(req)?
+}
+
+async fn echo(_req: brook.Request, socket: Socket)! {
+  var i = 0
+  while i < 32 {
+    let text = await io.read_frame(socket)?
+    await io.write_frame(socket, text)?
+    i += 1
+  }
+}
+
+async fn upload(req: brook.Request, input: Upload) -> Saved! {
+  await io.write_file(brook.param(req, "name")?, input.data)?
+  Saved(bytes: bytes(input.data))
+}
+
+async fn file(req: brook.Request) -> brook.Reply! {
+  await brook.download(brook.param(req, "name")?)?
+}
+
+fn api(store: notes.Store) -> brook.App! {
+  let app = brook.app()
+  brook.before(app, "tag", tag)?
+  brook.after(app, "api-version", response_headers)?
+  brook.credential(app, "editor", "BRIN_TOKEN_EDITOR")?
+  brook.credential(app, "files", "BRIN_TOKEN_FILES")?
+  brook.get(app, "/health", health)?
+  notes.routes(app, store)?
+  brook.route(app, "GET", "/events", events)?
+  brook.websocket(app, "/echo", echo)?
+  brook.route(app, "GET", "/files/:name", file)?
+  brook.put_json(app, "/files/:name", upload)?
+  brook.protect(app, "GET", "/files/:name", "files")?
+  brook.protect(app, "PUT", "/files/:name", "files")?
+  brook.docs(app, "Brook Notes", "1.0.0")?
+  app
+}
+
+async fn main()! {
+  let store = await notes.init(io.setting("BRIN_DB", "notes.sqlite"), parse_int(io.setting("BRIN_POOL", "2"))?)?
+  let app = api(store)?
+  await brook.listen(app, parse_int(io.setting("BRIN_PORT", "3000"))?)?
+  await db.shutdown(store.pool)?
+}
+
+test "API schema tracks controllers and role policy" {
+  let store = await notes.init(":memory:", 1)?
+  let app = api(store)?
+  let spec = brook.openapi(app, "Test", "1")?
+  assert contains(spec, "/notes/{id}")
+  assert contains(spec, "\"x-role\":\"editor\"")
+  await db.shutdown(store.pool)?
+}

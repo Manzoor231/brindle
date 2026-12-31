@@ -1,0 +1,5 @@
+{
+  "name": "brook-notes",
+  "entry": "main.brin",
+  "dependencies": {}
+}

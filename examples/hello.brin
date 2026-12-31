@@ -8,7 +8,7 @@ async fn hello(req: brook.Request) -> Message! {
   return Message(greeting: "Hello, " + brook.param(req, "name")?)
 }
 
-async fn welcome(req: brook.Request, person: Person) -> Message! {
+async fn welcome(_req: brook.Request, person: Person) -> Message! {
   return Message(greeting: "Welcome, " + person.name)
 }
 

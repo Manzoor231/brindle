@@ -103,13 +103,16 @@ fn check_stmt(tree: Tree, mut c: Checker, id: u64) -> bool fails { Problem } {
             fail problem(n.site, "T013", "Cannot assign to '${n.text}'", "Only bindings declared with var can be reassigned.")
         }
         let ty = c.facts[target].ty.clone()
+        if n.operator != "=" && ty != "Int" && !(ty == "Text" && n.operator == "+=") {
+            fail problem(n.span, "T025", "Invalid compound assignment", "Use arithmetic with Int or append to Text with +=.")
+        }
         c.facts[id].target = target
         c.facts[id].ty = check_expr(tree, mut c, k[0], ty, Mode {})?
     } else if n.tag == "expr" {
         let _ = check_expr(tree, mut c, k[0], "Unit", Mode {})?
     } else if n.tag == "assert" {
         let _ = check_expr(tree, mut c, k[0], "Bool", Mode {})?
-    } else if n.tag == "return" {
+    } else if n.tag == "return" || n.tag == "tail" {
         let result = c.context.result.clone()
         if k.is_empty() {
             require_type(n.site, result, "Unit")?

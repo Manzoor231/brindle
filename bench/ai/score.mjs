@@ -6,7 +6,7 @@ import { getQuickJS, shouldInterruptAfterDeadline } from 'quickjs-emscripten'
 import ts from 'typescript'
 import { buildSync } from 'esbuild'
 import { compiler, root } from '../../tools/compiler.mjs'
-import tasks, { languages, prompt } from './tasks.mjs'
+const { default:tasks, languages, prompt } = await import(process.env.HOLDOUT ? './holdout.mjs' : './tasks.mjs')
 
 const dir = dirname(fileURLToPath(import.meta.url))
 const input = process.argv[2] || join(dir,'responses.jsonl')
@@ -87,6 +87,7 @@ function stripFence(s) {
 }
 
 const attempts = []
+if (process.env.CONSTRAIN) languages.splice(1)
 for (const lang of languages) for (const t of tasks) {
   const matches = rows.filter(r=>r.id===t.id && r.language===lang)
   if (matches.length !== 1 || matches[0].input !== prompt(t,lang)) throw Error('Missing, duplicate or wrong prompt')

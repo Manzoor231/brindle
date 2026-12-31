@@ -22,13 +22,22 @@ fn compile(input: Input) -> Output {
     for src in input.sources { names.push(src.name.clone()) }
     let tree = Tree { nodes: move p.nodes, roots: out.roots.clone(), modules: move names }
     let checker = Checker { facts: Vec.filled(tree.nodes.len(), Fact {}) }
-    if out.diagnostics.is_empty() && input.action != "parse" && input.action != "imports" {
+    if out.diagnostics.is_empty() && input.action != "parse" && input.action != "imports" && input.action != "fmt" {
         check(tree, input, mut checker) catch {
             err => { checker.diagnostics.push(err.clone()) }
         }
         out.diagnostics = std.mem.take(mut checker.diagnostics)
     }
+    if out.diagnostics.is_empty() && input.action == "fmt" {
+        for file in 0..input.sources.len() {
+            let text = format_source(tree, input.sources[file], file) catch {
+                err => { out.diagnostics.push(err.clone()); "" }
+            }
+            out.formatted.push(move text)
+        }
+    }
     out.ok = out.diagnostics.is_empty()
+    if out.ok && input.action == "lint" { lints(tree, checker, mut out) }
     if out.ok && input.action == "emit" { out.code = emit_program(tree, checker, input) }
     if input.action == "ast" || input.action == "parse" {
         out.nodes = move tree.nodes

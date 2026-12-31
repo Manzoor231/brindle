@@ -92,7 +92,7 @@ fn lex(src: str, file: u64, comments: bool) -> Vec<Token> fails { Problem } {
             }
             if pos.offset < src.len() {
                 let b = src.byte(pos.offset)
-                if (b == '=' && (c == '=' || c == '!' || c == '<' || c == '>')) ||
+                if (b == '=' && (c == '=' || c == '!' || c == '<' || c == '>' || c == '+' || c == '-' || c == '*' || c == '/' || c == '%')) ||
                    (b == c && (c == '&' || c == '|')) || (c == '-' && b == '>') {
                     advance(mut pos, b)
                 }

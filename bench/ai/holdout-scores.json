@@ -1,0 +1,369 @@
+{
+  "summary": {
+    "Brindle": {
+      "tasks": 20,
+      "compiled": 6,
+      "passed": 6,
+      "meanPromptTokens": 237.75,
+      "meanResponseTokens": 37.45
+    },
+    "TypeScript": {
+      "tasks": 20,
+      "compiled": 20,
+      "passed": 19,
+      "meanPromptTokens": 218.45,
+      "meanResponseTokens": 31.65
+    }
+  },
+  "attempts": [
+    {
+      "id": 1,
+      "language": "Brindle",
+      "compiled": true,
+      "passed": true,
+      "promptTokens": 242,
+      "outputTokens": 27
+    },
+    {
+      "id": 2,
+      "language": "Brindle",
+      "compiled": true,
+      "passed": true,
+      "promptTokens": 241,
+      "outputTokens": 48
+    },
+    {
+      "id": 3,
+      "language": "Brindle",
+      "compiled": false,
+      "passed": false,
+      "promptTokens": 237,
+      "outputTokens": 23,
+      "error": "N001",
+      "message": "Unknown name 'bool'"
+    },
+    {
+      "id": 4,
+      "language": "Brindle",
+      "compiled": true,
+      "passed": true,
+      "promptTokens": 240,
+      "outputTokens": 29
+    },
+    {
+      "id": 5,
+      "language": "Brindle",
+      "compiled": true,
+      "passed": true,
+      "promptTokens": 238,
+      "outputTokens": 33
+    },
+    {
+      "id": 6,
+      "language": "Brindle",
+      "compiled": false,
+      "passed": false,
+      "promptTokens": 243,
+      "outputTokens": 59,
+      "error": "T004",
+      "message": "Text has no field 'to_string'"
+    },
+    {
+      "id": 7,
+      "language": "Brindle",
+      "compiled": true,
+      "passed": true,
+      "promptTokens": 236,
+      "outputTokens": 30
+    },
+    {
+      "id": 8,
+      "language": "Brindle",
+      "compiled": false,
+      "passed": false,
+      "promptTokens": 249,
+      "outputTokens": 30,
+      "error": "N001",
+      "message": "Unknown name 'bool'"
+    },
+    {
+      "id": 9,
+      "language": "Brindle",
+      "compiled": false,
+      "passed": false,
+      "promptTokens": 238,
+      "outputTokens": 45,
+      "error": "P006",
+      "message": "Missing statement separator"
+    },
+    {
+      "id": 10,
+      "language": "Brindle",
+      "compiled": false,
+      "passed": false,
+      "promptTokens": 230,
+      "outputTokens": 28,
+      "error": "T004",
+      "message": "Text has no field 'is_empty'"
+    },
+    {
+      "id": 11,
+      "language": "Brindle",
+      "compiled": false,
+      "passed": false,
+      "promptTokens": 235,
+      "outputTokens": 39,
+      "error": "T004",
+      "message": "Text has no field 'is_empty'"
+    },
+    {
+      "id": 12,
+      "language": "Brindle",
+      "compiled": false,
+      "passed": false,
+      "promptTokens": 237,
+      "outputTokens": 23,
+      "error": "T004",
+      "message": "Text has no field 'ends_with'"
+    },
+    {
+      "id": 13,
+      "language": "Brindle",
+      "compiled": false,
+      "passed": false,
+      "promptTokens": 237,
+      "outputTokens": 26,
+      "error": "T004",
+      "message": "Text has no field 'len'"
+    },
+    {
+      "id": 14,
+      "language": "Brindle",
+      "compiled": false,
+      "passed": false,
+      "promptTokens": 237,
+      "outputTokens": 32,
+      "error": "T004",
+      "message": "Text has no field 'trim'"
+    },
+    {
+      "id": 15,
+      "language": "Brindle",
+      "compiled": false,
+      "passed": false,
+      "promptTokens": 233,
+      "outputTokens": 41,
+      "error": "P010",
+      "message": "Use var for a mutable local"
+    },
+    {
+      "id": 16,
+      "language": "Brindle",
+      "compiled": false,
+      "passed": false,
+      "promptTokens": 235,
+      "outputTokens": 52,
+      "error": "P010",
+      "message": "Use var for a mutable local"
+    },
+    {
+      "id": 17,
+      "language": "Brindle",
+      "compiled": true,
+      "passed": true,
+      "promptTokens": 237,
+      "outputTokens": 41
+    },
+    {
+      "id": 18,
+      "language": "Brindle",
+      "compiled": false,
+      "passed": false,
+      "promptTokens": 237,
+      "outputTokens": 49,
+      "error": "P010",
+      "message": "Use var for a mutable local"
+    },
+    {
+      "id": 19,
+      "language": "Brindle",
+      "compiled": false,
+      "passed": false,
+      "promptTokens": 236,
+      "outputTokens": 38,
+      "error": "T004",
+      "message": "List[Int] has no field 'is_empty'"
+    },
+    {
+      "id": 20,
+      "language": "Brindle",
+      "compiled": false,
+      "passed": false,
+      "promptTokens": 237,
+      "outputTokens": 56,
+      "error": "P010",
+      "message": "Use var for a mutable local"
+    },
+    {
+      "id": 1,
+      "language": "TypeScript",
+      "compiled": true,
+      "passed": true,
+      "promptTokens": 223,
+      "outputTokens": 27
+    },
+    {
+      "id": 2,
+      "language": "TypeScript",
+      "compiled": true,
+      "passed": true,
+      "promptTokens": 222,
+      "outputTokens": 34
+    },
+    {
+      "id": 3,
+      "language": "TypeScript",
+      "compiled": true,
+      "passed": false,
+      "promptTokens": 218,
+      "outputTokens": 23,
+      "error": "wrong result"
+    },
+    {
+      "id": 4,
+      "language": "TypeScript",
+      "compiled": true,
+      "passed": true,
+      "promptTokens": 221,
+      "outputTokens": 29
+    },
+    {
+      "id": 5,
+      "language": "TypeScript",
+      "compiled": true,
+      "passed": true,
+      "promptTokens": 219,
+      "outputTokens": 33
+    },
+    {
+      "id": 6,
+      "language": "TypeScript",
+      "compiled": true,
+      "passed": true,
+      "promptTokens": 224,
+      "outputTokens": 46
+    },
+    {
+      "id": 7,
+      "language": "TypeScript",
+      "compiled": true,
+      "passed": true,
+      "promptTokens": 217,
+      "outputTokens": 28
+    },
+    {
+      "id": 8,
+      "language": "TypeScript",
+      "compiled": true,
+      "passed": true,
+      "promptTokens": 230,
+      "outputTokens": 30
+    },
+    {
+      "id": 9,
+      "language": "TypeScript",
+      "compiled": true,
+      "passed": true,
+      "promptTokens": 219,
+      "outputTokens": 28
+    },
+    {
+      "id": 10,
+      "language": "TypeScript",
+      "compiled": true,
+      "passed": true,
+      "promptTokens": 211,
+      "outputTokens": 23
+    },
+    {
+      "id": 11,
+      "language": "TypeScript",
+      "compiled": true,
+      "passed": true,
+      "promptTokens": 216,
+      "outputTokens": 25
+    },
+    {
+      "id": 12,
+      "language": "TypeScript",
+      "compiled": true,
+      "passed": true,
+      "promptTokens": 218,
+      "outputTokens": 22
+    },
+    {
+      "id": 13,
+      "language": "TypeScript",
+      "compiled": true,
+      "passed": true,
+      "promptTokens": 218,
+      "outputTokens": 25
+    },
+    {
+      "id": 14,
+      "language": "TypeScript",
+      "compiled": true,
+      "passed": true,
+      "promptTokens": 218,
+      "outputTokens": 24
+    },
+    {
+      "id": 15,
+      "language": "TypeScript",
+      "compiled": true,
+      "passed": true,
+      "promptTokens": 213,
+      "outputTokens": 32
+    },
+    {
+      "id": 16,
+      "language": "TypeScript",
+      "compiled": true,
+      "passed": true,
+      "promptTokens": 215,
+      "outputTokens": 52
+    },
+    {
+      "id": 17,
+      "language": "TypeScript",
+      "compiled": true,
+      "passed": true,
+      "promptTokens": 217,
+      "outputTokens": 45
+    },
+    {
+      "id": 18,
+      "language": "TypeScript",
+      "compiled": true,
+      "passed": true,
+      "promptTokens": 216,
+      "outputTokens": 24
+    },
+    {
+      "id": 19,
+      "language": "TypeScript",
+      "compiled": true,
+      "passed": true,
+      "promptTokens": 216,
+      "outputTokens": 30
+    },
+    {
+      "id": 20,
+      "language": "TypeScript",
+      "compiled": true,
+      "passed": true,
+      "promptTokens": 218,
+      "outputTokens": 53
+    }
+  ]
+}

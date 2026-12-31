@@ -1,0 +1,21 @@
+use brook
+use io
+
+type User { id: Text, active: Bool }
+type Pair { a: Int, b: Int }
+type Result { sum: Int }
+
+async fn user(req: brook.Request) -> User! {
+  User(id: brook.param(req, "id")?, active: true)
+}
+
+async fn sum(_req: brook.Request, pair: Pair) -> Result! {
+  Result(sum: pair.a + pair.b)
+}
+
+async fn main()! {
+  let app = brook.app()
+  brook.get(app, "/users/:id", user)?
+  brook.post(app, "/sum", sum)?
+  await brook.listen(app, parse_int(io.setting("BRIN_PORT", "3000"))?)?
+}

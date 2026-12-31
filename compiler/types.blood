@@ -44,7 +44,7 @@ fn builtin(t: str) -> bool {
         t == "Channel" || t == "Exchange" || t == "Socket" || t == "Connection"
 }
 
-fn fn_kind(is_async: bool, throws: bool) -> str {
+priv fn fn_kind(is_async: bool, throws: bool) -> str {
     if is_async {
         if throws { "Job" } else { "Async" }
     } else {
@@ -257,8 +257,8 @@ fn resolve_type(tree: Tree, mut c: Checker, id: u64) -> str fails { Problem } {
     let n = tree.nodes[id]
     let name = n.text.clone()
     let arity = 0u64
-    if c.generics.contains(name) {
-        name = c.generics.get(name) ?? ""
+    if c.generics.lookup(name) is .Some(bound) {
+        name = bound.clone()
         c.facts[id].target = std.num.parse_u64(name[1..name.len()]) ?? 0
     } else if builtin(name) {
         if name == "List" || name == "Table" || name == "Channel" { arity = 1 }

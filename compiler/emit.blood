@@ -109,13 +109,19 @@ fn emit_stmt(tree: Tree, c: Checker, id: u64) -> str {
             let kind = if n.tag == "var" { "let" } else { "const" }
             "$kind _v$id=${emit_expr(tree, c, k[1])};"
         }
-        "assign" => "_v${c.facts[id].target}=${emit_expr(tree, c, k[0])};"
+        "assign" => {
+            let dst = "_v${c.facts[id].target}"
+            let value = emit_expr(tree, c, k[0])
+            if n.operator == "=" { return "$dst=$value;" }
+            let expr = "$dst ${n.operator[0..1]} ($value)"
+            if c.facts[id].ty == "Int" { "$dst=_rt.int($expr);" } else { "$dst=$expr;" }
+        }
         "expr" => "${emit_expr(tree, c, k[0])};"
         "assert" => {
             let where = quoted("${tree.modules[n.span.file]}:${n.span.start.line}:${n.span.start.column}")
             "_rt.assert(${emit_expr(tree, c, k[0])},$where);"
         }
-        "return" => if k.is_empty() { "return;" } else { "return ${emit_expr(tree, c, k[0])};" }
+        "return" | "tail" => if k.is_empty() { "return;" } else { "return ${emit_expr(tree, c, k[0])};" }
         "fail" => "throw _rt.failure(${emit_expr(tree, c, k[0])});"
         "break" | "continue" => "${n.tag};"
         "for" => "for(const _v$id of ${emit_expr(tree, c, k[0])})${emit_block(tree, c, k[1])}"

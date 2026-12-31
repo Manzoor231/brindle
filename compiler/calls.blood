@@ -16,7 +16,7 @@ fn symbol_at(tree: Tree, c: Checker, id: u64) -> u64 fails { Problem } {
     0
 }
 
-fn check_effects(n: Node, context: Context, mode: Mode, is_async: bool, throws: bool) fails { Problem } {
+priv fn check_effects(n: Node, context: Context, mode: Mode, is_async: bool, throws: bool) fails { Problem } {
     let span = n.span
     if mode.awaited != is_async {
         if is_async && context.is_async {

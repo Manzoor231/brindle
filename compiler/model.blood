@@ -83,6 +83,8 @@ struct Node {
     throws: bool = false
     native: bool = false
     json_bound: bool = false
+    terminated: bool = false
+    operator: str = ""
 }
 
 fn empty_span() -> Span {

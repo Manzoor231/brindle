@@ -1,0 +1,104 @@
+use brook
+use cache
+use db
+
+pub type Draft { title: Text, body: Text }
+pub type Note { id: Int, title: Text, body: Text }
+pub type Removal { deleted: Int }
+pub type Store { pool: db.Pool, recent: cache.Cache[Note] }
+
+pub async fn init(name: Text, width: Int) -> Store! {
+  let pool = await db.open(name, width)?
+  let schema = db.Migration(
+    version: 1,
+    sql: "CREATE TABLE notes (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, body TEXT NOT NULL)"
+  )
+  await db.migrate(pool, [schema])?
+  Store(pool: pool, recent: cache.create[Note](128, 30000)?)
+}
+
+fn validate(input: Draft)! {
+  if trim(input.title) == "" || length(input.title) > 120 || length(input.body) > 10000 {
+    fail Error(code: "invalid", message: "Use a title of 1..120 characters and up to 10000 body characters")
+  }
+}
+
+fn note_id(req: brook.Request) -> Text! {
+  let raw = brook.param(req, "id")?
+  let id = parse_int(raw)?
+  if id < 1 {
+    fail Error(code: "invalid", message: "Expected a positive note ID")
+  }
+  show(id)
+}
+
+pub async fn create(store: Store, input: Draft) -> Note! {
+  validate(input)?
+  let sql = "INSERT INTO notes(title,body) VALUES(?,?) RETURNING id,title,body"
+  await db.one[Note](store.pool, sql, [trim(input.title), input.body])?
+}
+
+pub async fn read(store: Store, id: Text) -> Note! {
+  let load = async fn() -> Note! {
+    await db.one[Note](store.pool, "SELECT id,title,body FROM notes WHERE id=?", [id])?
+  }
+  await cache.fetch(store.recent, id, load)?
+}
+
+pub async fn update(store: Store, id: Text, input: Draft) -> Note! {
+  validate(input)?
+  let sql = "UPDATE notes SET title=?,body=? WHERE id=? RETURNING id,title,body"
+  let result = await db.one[Note](store.pool, sql, [trim(input.title), input.body, id])?
+  cache.invalidate(store.recent, id)
+  result
+}
+
+pub async fn destroy(store: Store, id: Text) -> Removal! {
+  let n = await db.execute(store.pool, "DELETE FROM notes WHERE id=?", [id])?
+  if n == 0 {
+    fail Error(code: "missing", message: "Note not found")
+  }
+  cache.invalidate(store.recent, id)
+  Removal(deleted: n)
+}
+
+pub fn routes(app: brook.App, store: Store)! {
+  let list = async fn(req: brook.Request) -> List[Note]! {
+    let count = parse_int(brook.query(req, "limit", "20"))?
+    if count < 1 || count > 100 {
+      fail Error(code: "invalid", message: "limit must be 1..100")
+    }
+    await db.rows[Note](store.pool, "SELECT id,title,body FROM notes ORDER BY id LIMIT ?", [show(count)])?
+  }
+  let get = async fn(req: brook.Request) -> Note! {
+    await read(store, note_id(req)?)?
+  }
+  let add = async fn(_req: brook.Request, input: Draft) -> Note! {
+    await create(store, input)?
+  }
+  let edit = async fn(req: brook.Request, input: Draft) -> Note! {
+    await update(store, note_id(req)?, input)?
+  }
+  let erase = async fn(req: brook.Request) -> Removal! {
+    await destroy(store, note_id(req)?)?
+  }
+  brook.get(app, "/notes", list)?
+  brook.get(app, "/notes/:id", get)?
+  brook.post(app, "/notes", add)?
+  brook.put_json(app, "/notes/:id", edit)?
+  brook.delete(app, "/notes/:id", erase)?
+  brook.protect(app, "POST", "/notes", "editor")?
+  brook.protect(app, "PUT", "/notes/:id", "editor")?
+  brook.protect(app, "DELETE", "/notes/:id", "editor")?
+}
+
+test "updates invalidate the item cache" {
+  let store = await init(":memory:", 1)?
+  let note = await create(store, Draft(title: "Hello", body: "World"))?
+  let id = show(note.id)
+  assert (await read(store, id)?).title == "Hello"
+  let changed = await update(store, id, Draft(title: "New", body: "World"))?
+  assert (await read(store, id)?).title == changed.title
+  assert (await destroy(store, id)?).deleted == 1
+  await db.shutdown(store.pool)?
+}

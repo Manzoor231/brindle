@@ -49,7 +49,7 @@ fn Parser.prefix(mut p: Parser) -> u64 fails { Problem } {
     }
     if t.text == "fn" || t.text == "async" {
         if t.text == "async" { p.require("fn")? }
-        return p.function(t.span, false, false, t.text == "async", true)?
+        return p.function(t.span, FunctionFlags { is_async: t.text == "async", lambda: true })?
     }
     if t.text == "!" || t.text == "-" || t.text == "await" {
         let node = leaf("unary", t)

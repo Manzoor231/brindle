@@ -39,7 +39,7 @@ pub native fn close[T](ch: Channel[T])
 pub fn get_or[T](items: Table[T], key: Text, fallback: T) -> T {
   try {
     return lookup(items, key)?
-  } catch err {
+  } catch _err {
     return fallback
   }
 }
@@ -60,4 +60,16 @@ pub fn filter[T](items: List[T], keep: Fn[T, Bool]) -> List[T] {
     }
   }
   return out
+}
+
+pub fn min(a: Int, b: Int) -> Int {
+  if a < b { a } else { b }
+}
+
+pub fn max(a: Int, b: Int) -> Int {
+  if a > b { a } else { b }
+}
+
+pub fn abs(x: Int) -> Int {
+  if x < 0 { -x } else { x }
 }

@@ -1,0 +1,66 @@
+namespace brindle
+
+priv fn warning(span: Span, code: str, message: str, hint: str) -> Problem {
+    let issue = problem(span, code, message, hint)
+    issue.severity = "warning"
+    move issue
+}
+
+fn lints(tree: Tree, c: Checker, mut out: Output) {
+    let reads: Vec<u64> = Vec.filled(tree.nodes.len(), 0)
+    let writes: Vec<u64> = Vec.filled(tree.nodes.len(), 0)
+    for id in 1..tree.nodes.len() {
+        let n = tree.nodes[id]
+        if n.native {
+            for param in tree.params(id, "param") { reads[param] += 1 }
+        }
+        let target = c.facts[id].target
+        if target == 0 { continue }
+        if n.tag == "assign" {
+            writes[target] += 1
+            if n.operator != "=" { reads[target] += 1 }
+        } else {
+            reads[target] += 1
+        }
+        if n.tag == "typeRef" && n.text.contains(".") {
+            let owner = tree.modules[n.span.file]
+            let name = n.text.split(".")
+            let via = c.imports.get("$owner.${name[0]}") ?? 0
+            reads[via] += 1
+        }
+    }
+    for id in 1..tree.nodes.len() {
+        let n = tree.nodes[id]
+        if n.span.file != 0 { continue }
+        if (n.tag == "let" || n.tag == "var" || n.tag == "param" || n.tag == "try" || n.tag == "for") &&
+           reads[id] == 0 && !n.text.starts_with("_") {
+            out.diagnostics.push(warning(n.site, "W001", "Unused binding '${n.text}'", "Remove it or prefix the name with _ to document intentional disuse."))
+        }
+        if n.tag == "var" && writes[id] == 0 {
+            let end = n.span.start
+            end.column += 3
+            end.offset += 3
+            let span = Span { file: 0, start: n.span.start, end }
+            let issue = warning(span, "W002", "'${n.text}' is never reassigned", "Use let for an immutable binding.")
+            issue.fix = .Some(Edit { span, text: "let" })
+            out.diagnostics.push(move issue)
+        }
+        if n.tag == "use" && reads[id] == 0 {
+            out.diagnostics.push(warning(n.site, "W003", "Unused module '${n.text}'", "Remove this use declaration."))
+        }
+        if n.tag == "fn" && n.text != "main" && !n.exposed && reads[id] == 0 {
+            out.diagnostics.push(warning(n.site, "W004", "Unused function '${n.text}'", "Remove unused code or export the function if it is part of the API."))
+        }
+        if n.tag == "call" && c.facts[id].target != 0 {
+            let target = tree.qualified(c.facts[id].target)
+            if target == "db.execute" || target == "db.one" || target == "db.rows" ||
+               target == "io.sql_run" || target == "io.sql_rows" {
+                let position = 2 + c.facts[id].args.len()
+                let p = if n.kids.len() > 1 && tree.nodes[n.kids[1]].tag == "typeRef" { position } else { 2u64 }
+                if p < n.kids.len() && tree.nodes[n.kids[p]].tag == "binary" {
+                    out.diagnostics.push(warning(tree.nodes[n.kids[p]].span, "W005", "SQL built by concatenation", "Use ? placeholders and a separate list of bound parameters."))
+                }
+            }
+        }
+    }
+}
