@@ -1,0 +1,81 @@
+namespace brindle
+
+// Propose edits only for a unique closest visible name. Keep work bounded
+// on large and incomplete inputs. Identifiers in this grammar are ASCII.
+struct Spelling {
+    query: str
+    best: str = ""
+    distance: u64 = 3
+    tied: bool = false
+    remaining: u64 = 2048
+}
+
+fn Spelling.consider(mut s: Spelling, name: str) {
+    if s.query.len() < 3 || s.query.len() > 96 || name.len() > 96 { return }
+    if s.remaining == 0 { s.tied = true; return }
+    s.remaining -= 1
+    let cap = if s.query.len() < 6 { 1u64 } else { 2u64 }
+    if name.len() + cap < s.query.len() || name.len() > s.query.len() + cap { return }
+    let d = std.text.damerau_levenshtein(s.query, name, cap) ?? return
+    if d == 0 { return }
+    if d < s.distance {
+        s.distance = d
+        s.best = name.clone()
+        s.tied = false
+    } else if d == s.distance && s.best != name {
+        s.tied = true
+    }
+}
+
+fn Spelling.suggest(s: Spelling, span: Span, code: str, message: str, hint: str) -> Problem {
+    if s.tied || s.best.is_empty() { return problem(span, code, message, hint) }
+    correction(span, code, message, "Did you mean '${s.best}'? $hint", span, s.best)
+}
+
+fn unknown_symbol(tree: Tree, c: Checker, site: Span, name: str, types_only: bool) -> Problem {
+    let owner = tree.modules[site.file]
+    let dot = name.find(".") ?? name.len()
+    let qualified = dot < name.len()
+    let origin = if qualified { name[0..dot].clone() } else { owner.clone() }
+    let query = if qualified { name[dot + 1..name.len()].clone() } else { name.clone() }
+    let s = Spelling { query: move query }
+    if !qualified {
+        if types_only {
+            for t in ["Text", "Bool", "Int", "Unit", "List", "Table", "Channel", "Exchange", "Socket", "Connection", "Async", "Job", "Throws"] {
+                s.consider(t)
+            }
+        } else {
+            for local in c.locals { s.consider(local.name) }
+        }
+    }
+    for root in tree.roots {
+        let module = tree.nodes[root]
+        if module.text != origin && (qualified || module.text != "core") { continue }
+        for id in module.kids {
+            let item = tree.nodes[id]
+            if item.tag != "type" && (types_only || item.tag != "fn") { continue }
+            if module.text == owner || item.exposed { s.consider(item.text) }
+        }
+    }
+    if qualified {
+        return s.suggest(site, "M006", "No public declaration '$name'", "Inspect the module's public API with brin doc.")
+    }
+    s.suggest(site, "N001", "Unknown name '$name'", "Check spelling or qualify a public declaration with its imported module.")
+}
+
+fn unknown_field(tree: Tree, decl: u64, n: Node, code: str, message: str, hint: str) -> Problem {
+    let s = Spelling { query: n.text.clone() }
+    for field in tree.params(decl, "field") { s.consider(tree.nodes[field].text) }
+    s.suggest(n.site, code, message, hint)
+}
+
+test "transposed characters get an edit only for a unique nearest match" {
+    let s = Spelling { query: "grene" }
+    s.consider("green")
+    assert s.best == "green"
+    assert !s.tied
+    s.consider("green")
+    assert !s.tied
+    s.consider("gren")
+    assert s.tied
+}

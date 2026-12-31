@@ -107,3 +107,44 @@ test('emission follows first-class and recursive functions and checks dead bodie
   assert.match(p.code,/core\.print/)
   assert.equal(check(program.replace('"unused-statement"','false'),'emit').ok, false)
 })
+test('spelling fixes cover visible locals, built-in types, functions, members and labels', () => {
+  const names = [
+    ['fn main() { pritn("hello") }', 'print'],
+    ['fn f(value: Txet) {}', 'Text'],
+    ['fn f(value: Text) { print(vaule) }', 'value'],
+    ['type R { active: Bool }\nfn f(r: R) -> Bool { r.actiev }','active'],
+    ['type R { active: Bool }\nfn f() -> R { R(actiev: true) }','active']
+  ]
+  for (const [source,word] of names) {
+    const d = check(source).diagnostics[0]
+    assert.equal(d.fix?.text,word,JSON.stringify(d))
+    const {span, text} = d.fix
+    const changed = source.slice(0,span.start.offset) + text + source.slice(span.end.offset)
+    assert.equal(check(changed).ok,true,changed)
+  }
+  const a = check('fn f(cart: Text, cast: Text) { print(catt) }')
+  assert.equal(a.diagnostics[0].fix,null)
+  const b = compiler({action:'check',entry:'main',sources:[
+    {name:'main',path:'main.brin',source:'use example\nfn main() { example.proces() }'},
+    {name:'example',path:'example.brin',source:'pub fn process() {}\nfn proces() {}'},core]})
+  assert.equal(b.diagnostics[0].fix.text,'process')
+})
+
+test('all propagates once for a mixed group, including first-class async functions', () => {
+  const source = 'async fn safe() -> Int { 3 }\nasync fn risky() -> Int! { 4 }\n' +
+    'async fn main()! { let run = risky; let xs = all [safe(), run()]; assert size(xs) == 2 }'
+  const d = check(source).diagnostics[0]
+  assert.equal(d.code,'E003')
+  assert.equal(d.fix.span.start.offset,source.indexOf('];') + 1)
+  assert.equal(check(source.replace('];',']?;')).ok,true)
+  assert.equal(check(source.replace('run()];','safe()]?;')).diagnostics[0].code,'E004')
+})
+
+test('let assignment repair targets its declaration and never rewrites parameters', () => {
+  const source = 'fn main() { let counter = 0; counter += 1; assert counter == 1 }'
+  const d = check(source).diagnostics[0]
+  assert.equal(d.code,'T013')
+  assert.equal(d.fix.text,'var')
+  assert.equal(d.fix.span.start.offset,source.indexOf('let'))
+  assert.equal(check('fn f(a: Int) { a += 1 }').diagnostics[0].fix,null)
+})

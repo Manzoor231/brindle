@@ -28,6 +28,7 @@ fn list_type(tree: Tree, mut c: Checker, n: Node, expected: str, mode: Mode) -> 
         if !args.is_empty() { item_type = args[0].clone() }
     }
     let parallel = n.tag == "all"
+    let any_throws = false
     if parallel && (n.kids.is_empty() || n.kids.len() > 64 || !c.context.is_async) {
         fail problem(n.span, "E007", "Invalid concurrent group", "Use all with 1 to 64 async calls inside an async function.")
     }
@@ -35,10 +36,12 @@ fn list_type(tree: Tree, mut c: Checker, n: Node, expected: str, mode: Mode) -> 
         if parallel && tree.nodes[child].tag != "call" {
             fail problem(tree.nodes[child].span, "E007", "Expected an async call in all", "Use direct calls and put ? on the entire group.")
         }
-        let m = Mode { awaited: parallel, propagate: mode.propagate }
+        let m = Mode { awaited: parallel, in_group: parallel }
         let actual = check_expr(tree, mut c, child, item_type, m)?
         if item_type.is_empty() { item_type = actual.clone() }
+        if parallel && head_type(c.facts[tree.nodes[child].kids[0]].ty) == "Job" { any_throws = true }
     }
+    if parallel { check_effects(n, c.context, mode, false, any_throws)? }
     if item_type.is_empty() {
         fail problem(n.span, "T011", "Cannot infer the element type of []", "Annotate the binding, e.g. let xs: List[Int] = [].")
     }
@@ -99,6 +102,14 @@ fn check_stmt(tree: Tree, mut c: Checker, id: u64) -> bool fails { Problem } {
         bind_local(tree, mut c, id, ty)?
     } else if n.tag == "assign" {
         let target = c.find_local(n.text)
+        if tree.nodes[target].tag == "let" {
+            let start = tree.nodes[target].span.start
+            let end = start
+            end.column += 3
+            end.offset += 3
+            let at = Span { file: n.site.file, start, end }
+            fail correction(n.site, "T013", "Cannot assign to '${n.text}'", "Declare the binding with var to permit reassignment.", at, "var")
+        }
         if target == 0 || tree.nodes[target].tag != "var" {
             fail problem(n.site, "T013", "Cannot assign to '${n.text}'", "Only bindings declared with var can be reassigned.")
         }

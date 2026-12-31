@@ -123,7 +123,7 @@ export function fix(entry, {apply=false}={}) {
   let count = 0
   const seen = new Set()
   for (let i=0; i<12; i++) {
-    const edits = next.diagnostics.filter(d=>d.fix && d.fix.span.file===0 && ['E001','E003','P010','W002','P001'].includes(d.code)).map(d=>d.fix)
+    const edits = next.diagnostics.filter(d=>d.fix && d.fix.span.file===0 && ['E001','E003','P010','T013','W002','P001'].includes(d.code)).map(d=>d.fix)
     if (!edits.length || seen.has(source)) break
     seen.add(source)
     source = textEdit(source, edits)

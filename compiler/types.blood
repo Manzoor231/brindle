@@ -117,6 +117,7 @@ struct Binding {
 struct Mode {
     awaited: bool = false
     propagate: bool = false
+    in_group: bool = false
 }
 
 struct Context {
@@ -231,7 +232,7 @@ fn collect(tree: Tree, input: Input, mut c: Checker) fails { Problem } {
     }
 }
 
-fn resolve_symbol(tree: Tree, c: Checker, site: Span, name: str) -> u64 fails { Problem } {
+fn resolve_symbol(tree: Tree, c: Checker, site: Span, name: str, types_only: bool) -> u64 fails { Problem } {
     let owner = tree.modules[site.file]
     let dot = name.find(".") ?? name.len()
     if dot == name.len() {
@@ -239,7 +240,7 @@ fn resolve_symbol(tree: Tree, c: Checker, site: Span, name: str) -> u64 fails { 
         if here != 0 { return here }
         let core = c.symbols.get("core.$name") ?? 0
         if core != 0 && tree.nodes[core].exposed { return core }
-        fail problem(site, "N001", "Unknown name '$name'", "Check spelling or qualify a public declaration with its imported module.")
+        fail unknown_symbol(tree, c, site, name, types_only)
     }
     let mod_name = name[0..dot]
     if !c.imports.contains("$owner.$mod_name") {
@@ -247,7 +248,7 @@ fn resolve_symbol(tree: Tree, c: Checker, site: Span, name: str) -> u64 fails { 
     }
     let target = c.symbols.get(name) ?? 0
     if target == 0 || !tree.nodes[target].exposed {
-        fail problem(site, "M006", "No public declaration '$name'", "Inspect the module's public API with brin doc.")
+        fail unknown_symbol(tree, c, site, name, types_only)
     }
     target
 }
@@ -264,7 +265,7 @@ fn resolve_type(tree: Tree, mut c: Checker, id: u64) -> str fails { Problem } {
         if name == "List" || name == "Table" || name == "Channel" { arity = 1 }
         if callable(name) { arity = std.num.max(1u64, n.kids.len()) }
     } else {
-        let target = resolve_symbol(tree, c, n.site, name)?
+        let target = resolve_symbol(tree, c, n.site, name, true)?
         if tree.nodes[target].tag != "type" {
             fail problem(n.site, "T002", "'$name' is not a type", "Use a record or a built-in type.")
         }

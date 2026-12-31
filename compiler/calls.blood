@@ -4,19 +4,19 @@ fn symbol_at(tree: Tree, c: Checker, id: u64) -> u64 fails { Problem } {
     let n = tree.nodes[id]
     if n.tag == "name" {
         if c.find_local(n.text) != 0 { return 0 }
-        return resolve_symbol(tree, c, n.site, n.text)?
+        return resolve_symbol(tree, c, n.site, n.text, false)?
     }
     if n.tag == "member" {
         let prefix = tree.nodes[n.kids[0]]
         let owner = tree.modules[n.span.file]
         if prefix.tag == "name" && c.imports.contains("$owner.${prefix.text}") {
-            return resolve_symbol(tree, c, n.site, "${prefix.text}.${n.text}")?
+            return resolve_symbol(tree, c, n.site, "${prefix.text}.${n.text}", false)?
         }
     }
     0
 }
 
-priv fn check_effects(n: Node, context: Context, mode: Mode, is_async: bool, throws: bool) fails { Problem } {
+fn check_effects(n: Node, context: Context, mode: Mode, is_async: bool, throws: bool) fails { Problem } {
     let span = n.span
     if mode.awaited != is_async {
         if is_async && context.is_async {
@@ -28,6 +28,7 @@ priv fn check_effects(n: Node, context: Context, mode: Mode, is_async: bool, thr
         }
         fail problem(span, "E002", "Only async calls can be awaited", "Remove await or move the call outside all.")
     }
+    if mode.in_group { return }
     if mode.propagate != throws {
         if throws && context.can_fail {
             let at = Span { file: span.file, start: span.end, end: span.end }
@@ -113,7 +114,7 @@ fn member_type(tree: Tree, mut c: Checker, id: u64) -> str fails { Problem } {
             }
         }
     }
-    fail problem(n.site, "T004", "$base has no field '${n.text}'", "Use a declared record field or a module-qualified function.")
+    fail unknown_field(tree, decl, n, "T004", "$base has no field '${n.text}'", "Use a declared record field or a module-qualified function.")
 }
 
 fn reference_type(tree: Tree, mut c: Checker, id: u64, callee: bool) -> str fails { Problem } {
@@ -195,7 +196,10 @@ fn call_type(tree: Tree, mut c: Checker, id: u64, expected: str, mode: Mode) -> 
             for field in fields {
                 if tree.nodes[field].text == arg.text { found = field }
             }
-            if found == 0 || seen.contains(found) {
+            if found == 0 {
+                fail unknown_field(tree, decl, arg, "T008", "Unknown field '${arg.text}'", "Supply each declared field exactly once.")
+            }
+            if seen.contains(found) {
                 fail problem(arg.site, "T008", "Invalid or duplicate field '${arg.text}'", "Supply each declared field exactly once.")
             }
             seen.push(found)
