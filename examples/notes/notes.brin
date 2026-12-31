@@ -23,15 +23,6 @@ fn validate(input: Draft)! {
   }
 }
 
-fn note_id(req: brook.Request) -> Text! {
-  let raw = brook.param(req, "id")?
-  let id = parse_int(raw)?
-  if id < 1 {
-    fail Error(code: "invalid", message: "Expected a positive note ID")
-  }
-  show(id)
-}
-
 pub async fn create(store: Store, input: Draft) -> Note! {
   validate(input)?
   let sql = "INSERT INTO notes(title,body) VALUES(?,?) RETURNING id,title,body"
@@ -64,29 +55,30 @@ pub async fn destroy(store: Store, id: Text) -> Removal! {
 
 pub fn routes(app: brook.App, store: Store)! {
   let list = async fn(req: brook.Request) -> List[Note]! {
-    let count = parse_int(brook.query(req, "limit", "20"))?
-    if count < 1 || count > 100 {
-      fail Error(code: "invalid", message: "limit must be 1..100")
-    }
+    let count = brook.number(req, "limit")?
     await db.rows[Note](store.pool, "SELECT id,title,body FROM notes ORDER BY id LIMIT ?", [show(count)])?
   }
   let get = async fn(req: brook.Request) -> Note! {
-    await read(store, note_id(req)?)?
+    await read(store, show(brook.number(req, "id")?))?
   }
   let add = async fn(_req: brook.Request, input: Draft) -> Note! {
     await create(store, input)?
   }
   let edit = async fn(req: brook.Request, input: Draft) -> Note! {
-    await update(store, note_id(req)?, input)?
+    await update(store, show(brook.number(req, "id")?), input)?
   }
   let erase = async fn(req: brook.Request) -> Removal! {
-    await destroy(store, note_id(req)?)?
+    await destroy(store, show(brook.number(req, "id")?))?
   }
   brook.get(app, "/notes", list)?
   brook.get(app, "/notes/:id", get)?
   brook.post(app, "/notes", add)?
   brook.put_json(app, "/notes/:id", edit)?
   brook.delete(app, "/notes/:id", erase)?
+  brook.int_query(app, "GET", "/notes", "limit", 1, 100, 20)?
+  for method in ["GET", "PUT", "DELETE"] {
+    brook.int_path(app, method, "/notes/:id", "id", 1, 9007199254740991)?
+  }
   brook.protect(app, "POST", "/notes", "editor")?
   brook.protect(app, "PUT", "/notes/:id", "editor")?
   brook.protect(app, "DELETE", "/notes/:id", "editor")?

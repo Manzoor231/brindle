@@ -4,7 +4,7 @@
     {
       "name": "brook",
       "file": "brook.json",
-      "entries": 32,
+      "entries": 35,
       "symbols": [
         "Request",
         "Reply",
@@ -17,6 +17,9 @@
         "param",
         "header",
         "query",
+        "int_path",
+        "int_query",
+        "number",
         "before",
         "after",
         "credential",

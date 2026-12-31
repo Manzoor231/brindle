@@ -78,7 +78,14 @@ test('live Brook notes API', {timeout: 75000}, async t=>{
     const body = route.requestBody.content['application/json'].schema
     assert.deepEqual(body.required,['title','body'])
     assert.equal(body.additionalProperties,false)
-    assert.equal(spec.paths['/notes/{id}'].get.parameters[0].name,'id')
+    assert.deepEqual(spec.paths['/notes'].get.parameters,[{
+      name:'limit',in:'query',required:false,schema:{type:'integer',minimum:1,maximum:100,default:20}
+    }])
+    for (const method of ['get','put','delete']) {
+      const id=spec.paths['/notes/{id}'][method].parameters[0]
+      assert.deepEqual(id,{name:'id',in:'path',required:true,
+        schema:{type:'integer',minimum:1,maximum:Number.MAX_SAFE_INTEGER}})
+    }
     assert.equal(route.responses['201'].content['application/json'].schema.properties.id.type,'integer')
   })
   await t.test('auth before input parsing, with distinct roles',async()=>{
@@ -86,6 +93,9 @@ test('live Brook notes API', {timeout: 75000}, async t=>{
     assert.equal(denied.status,401)
     assert.equal(denied.headers.get('www-authenticate'),'Bearer')
     assert.equal((await get('/notes',post({},'bad'))).status,401)
+    // The authorization check precedes parameter validation and body reads.
+    assert.equal((await get('/notes/bad',{method:'PUT'})).status,401)
+    assert.equal((await get('/notes/bad',{method:'PUT',headers:auth(editor)})).status,400)
     assert.equal((await get('/notes',post({},files))).status,403)
     assert.equal((await get('/files/secret.txt',{headers:auth(editor)})).status,403)
   })
@@ -99,7 +109,7 @@ test('live Brook notes API', {timeout: 75000}, async t=>{
     assert.equal((await get('/notes',{...post(null),body:'{'})).status,400)
     assert.equal((await get('/notes',{method:'POST',headers:auth(editor),body:'hi'})).status,415)
     assert.equal((await get('/notes',post({title:'a',body:'x'.repeat(70000)}))).status,413)
-    for (const path of ['/notes/xyz','/notes/0','/notes/01','/notes/%2f','/notes/%ZZ','/notes?limit=0','/notes?limit=2&limit=1','/notes?x=%ZZ','/notes?x=%C2','/notes?x=%00','/notes?%78=1&x=2','/notes/%0a']) {
+    for (const path of ['/notes/xyz','/notes/0','/notes/01','/notes/%2f','/notes/%ZZ','/notes?limit=0','/notes?limit=101','/notes?limit=','/notes?limit=02','/notes?limit=-1','/notes?limit=3e1','/notes/9007199254740992','/notes?limit=2&limit=1','/notes?x=%ZZ','/notes?x=%C2','/notes?x=%00','/notes?%78=1&x=2','/notes/%0a']) {
       assert.equal((await get(path)).status,400,path)
     }
   })
@@ -135,6 +145,8 @@ test('live Brook notes API', {timeout: 75000}, async t=>{
     assert.equal(new Set(values.map(v=>v.id)).size,16,JSON.stringify(values))
     assert.ok(replies.every(r=>r.status===201))
     assert.equal((await (await get('/notes')).json()).length,17)
+    assert.equal((await (await get('/notes?limit=2')).json()).length,2)
+    assert.equal((await (await get('/notes?limit=100')).json()).length,17)
   })
   await t.test('protected file handling confines names and rejects links',async()=>{
     const data = 'tiny\nβ'

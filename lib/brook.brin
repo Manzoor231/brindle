@@ -9,6 +9,7 @@ pub type Request {
   pattern: Text,
   params: Table[Text],
   query: Table[Text],
+  numbers: Table[Int],
   headers: Table[Text],
   state: Table[Text],
   id: Text
@@ -17,6 +18,8 @@ pub type Request {
 // A buffered response with a status, media type, text body and mutable header table.
 pub type Reply { status: Int, media: Text, body: Text, headers: Table[Text] }
 
+type Numeric { path: Bool, low: Int, high: Int, fallback: Int }
+
 type Route {
   method: Text,
   pattern: Text,
@@ -24,6 +27,7 @@ type Route {
   handler: Job[Request, Reply],
   input: Text,
   output: Text,
+  numbers: Table[Numeric],
   status: Int
 }
 
@@ -87,6 +91,64 @@ pub fn header(req: Request, name: Text) -> Text {
 // Read a decoded query parameter or return the supplied fallback.
 pub fn query(req: Request, name: Text, fallback: Text) -> Text {
   return get_or(req.query, name, fallback)
+}
+
+fn add_number(app: App, method: Text, pattern: Text, name: Text, rule: Numeric)! {
+  let key = route_key(method, pattern)
+  if !has(app.routes, key) || name == "" || bytes(name) > 128 || rule.low > rule.high {
+    fail Error(code: "config", message: "Invalid route, name or numeric bounds")
+  }
+  let target = lookup(app.routes, key)?
+  if has(target.numbers, name) {
+    fail Error(code: "config", message: "Duplicate numeric parameter")
+  }
+  var is_capture = false
+  for segment in target.parts {
+    if segment == ":" + name {
+      is_capture = true
+    }
+  }
+  if is_capture != rule.path {
+    fail Error(code: "config", message: "Path and query names must be distinct and path names must exist")
+  }
+  if !rule.path && (rule.fallback < rule.low || rule.fallback > rule.high) {
+    fail Error(code: "config", message: "Numeric default outside bounds")
+  }
+  put(target.numbers, name, rule)
+}
+
+// Declare a required integer path capture with inclusive bounds. Register after the route.
+pub fn int_path(app: App, method: Text, pattern: Text, name: Text, low: Int, high: Int)! {
+  add_number(app, method, pattern, name, Numeric(path: true, low: low, high: high, fallback: low))?
+}
+
+// Declare an optional integer query parameter with inclusive bounds and a checked default.
+pub fn int_query(app: App, method: Text, pattern: Text, name: Text, low: Int, high: Int, fallback: Int)! {
+  add_number(app, method, pattern, name, Numeric(path: false, low: low, high: high, fallback: fallback))?
+}
+
+fn check_numbers(target: Route, req: Request)! {
+  for name in keys(target.numbers) {
+    let rule = lookup(target.numbers, name)?
+    var value = rule.fallback
+    if rule.path {
+      value = parse_int(param(req, name)?)?
+    } else if has(req.query, name) {
+      value = parse_int(lookup(req.query, name)?)?
+    }
+    if value < rule.low || value > rule.high {
+      fail Error(code: "invalid", message: name + " must be " + show(rule.low) + ".." + show(rule.high))
+    }
+    put(req.numbers, name, value)
+  }
+}
+
+// Read an integer checked before the request hooks. Undeclared parameters are a configuration error.
+pub fn number(req: Request, name: Text) -> Int! {
+  if !has(req.numbers, name) {
+    fail Error(code: "config", message: "Declare this parameter with int_path or int_query")
+  }
+  lookup(req.numbers, name)?
 }
 
 // Register a named request hook after authorization and before the controller.
@@ -203,6 +265,22 @@ fn overlaps(a: List[Text], b: List[Text]) -> Bool! {
   return true
 }
 
+// OpenAPI treats templates differing only in placeholder names as identical.
+fn same_template(a: List[Text], b: List[Text]) -> Bool! {
+  if size(a) != size(b) {
+    return false
+  }
+  var i = 0
+  for x in a {
+    let y = at(b, i)?
+    if x != y && (!starts(x, ":") || !starts(y, ":")) {
+      return false
+    }
+    i += 1
+  }
+  true
+}
+
 fn register(app: App, method: Text, pattern: Text, handler: Job[Request, Reply], input: Text, output: Text, status: Int)! {
   if method != "GET" && method != "POST" && method != "PUT" && method != "DELETE" && method != "PATCH" && method != "WS" {
     fail Error(code: "config", message: "Unsupported method")
@@ -212,10 +290,13 @@ fn register(app: App, method: Text, pattern: Text, handler: Job[Request, Reply],
     fail Error(code: "duplicate", message: "Duplicate route " + key)
   }
   let items = parts(pattern, true)?
-  let route = Route(method: method, pattern: pattern, parts: items, handler: handler, input: input, output: output, status: status)
+  let route = Route(method: method, pattern: pattern, parts: items, handler: handler, input: input, output: output, numbers: table[Numeric](), status: status)
   if contains(pattern, "/:") {
     for old in keys(app.dynamic) {
       let other = lookup(app.dynamic, old)?
+      if method != "WS" && other.method != "WS" && other.pattern != pattern && same_template(items, other.parts)? && other.method != method {
+        fail Error(code: "config", message: "Keep path parameter names consistent across methods")
+      }
       if other.method == method && overlaps(items, other.parts)? {
         fail Error(code: "duplicate", message: "Overlapping routes " + key + " and " + old)
       }
@@ -471,6 +552,9 @@ pub async fn download(name: Text) -> Reply! {
 
 async fn invoke_route(app: App, target: Route, req: Request) -> Reply! {
   authorize(app, req)?
+  if count(target.numbers) > 0 {
+    check_numbers(target, req)?
+  }
   for key in keys(app.before_hooks) {
     let hook = lookup(app.before_hooks, key)?
     await hook(req)?
@@ -502,7 +586,7 @@ async fn dispatch(app: App, x: Exchange)! {
     pattern = target.pattern
     let req = Request(
       exchange: x, method: method, path: h.path, pattern: pattern,
-      params: params, query: h.query, headers: h.headers, id: h.id, state: table[Text]()
+      params: params, query: h.query, numbers: table[Int](), headers: h.headers, id: h.id, state: table[Text]()
     )
     let result = await invoke_route(app, target, req)?
     status = result.status
@@ -546,15 +630,37 @@ fn content(schema_text: Text) -> Text {
   return "\"content\":{\"application/json\":{\"schema\":" + schema_text + "}}"
 }
 
-fn operation(route: Route, role: Text) -> Text! {
+fn integer_schema(rule: Numeric) -> Text {
+  var data = "{\"type\":\"integer\",\"minimum\":" + show(rule.low) + ",\"maximum\":" + show(rule.high)
+  if !rule.path {
+    data += ",\"default\":" + show(rule.fallback)
+  }
+  data + "}"
+}
+
+fn api_parameters(route: Route) -> Text! {
   var params: List[Text] = []
   for part in route.parts {
     if starts(part, ":") {
       let name = slice(part, 1, length(part))?
-      params = append(params, "{\"in\":\"path\",\"required\":true,\"schema\":{\"type\":\"string\"},\"name\":" + encode(name) + "}")
+      var spec = schema[Text]()
+      if has(route.numbers, name) {
+        spec = integer_schema(lookup(route.numbers, name)?)
+      }
+      params = append(params, "{\"in\":\"path\",\"required\":true,\"schema\":" + spec + ",\"name\":" + encode(name) + "}")
     }
   }
-  var data = "{\"parameters\":[" + join(params, ",") + "]"
+  for key in keys(route.numbers) {
+    let rule = lookup(route.numbers, key)?
+    if !rule.path {
+      params = append(params, "{\"in\":\"query\",\"required\":false,\"schema\":" + integer_schema(rule) + ",\"name\":" + encode(key) + "}")
+    }
+  }
+  "[" + join(params, ",") + "]"
+}
+
+fn operation(route: Route, role: Text) -> Text! {
+  var data = "{\"parameters\":" + api_parameters(route)?
   if role != "" {
     data = data + ",\"security\":[{\"bearer\":[]}],\"x-role\":" + encode(role)
   }
@@ -634,4 +740,36 @@ pub fn delete[O: Json](app: App, pattern: Text, controller: Job[Request, O])! {
     return json(200, result)
   }
   register(app, "DELETE", pattern, invoke, "", schema[O](), 200)?
+}
+test "numeric contracts reject inconsistent declarations before dispatch" {
+  let a = app()
+  let handler = async fn(_req: Request) -> Int! {
+    0
+  }
+  get(a, "/post/:id", handler)?
+  try {
+    delete(a, "/post/:post_id", handler)?
+    assert false
+  } catch e {
+    assert e.code == "config"
+  }
+  int_path(a, "GET", "/post/:id", "id", 1, 300)?
+  int_query(a, "GET", "/post/:id", "page", 1, 10, 1)?
+  for name in ["id", "page", "absent"] {
+    try {
+      int_path(a, "GET", "/post/:id", name, 1, 300)?
+      assert false
+    } catch e {
+      assert e.code == "config"
+    }
+  }
+  try {
+    int_query(a, "GET", "/post/:id", "size", 1, 20, 0)?
+    assert false
+  } catch e {
+    assert e.code == "config"
+  }
+  let doc = openapi(a, "Test", "1")?
+  assert contains(doc, "\"in\":\"query\"")
+  assert contains(doc, "\"minimum\":1,\"maximum\":10,\"default\":1")
 }

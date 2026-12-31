@@ -46,12 +46,18 @@ A request such as `curl -i -H 'content-type: application/json' --data '{"name":"
 
 1. The transport parses HTTP, assigns a random request ID, bounds the request target and header block, and rejects duplicate security-sensitive headers and query keys. It accepts HTTP/1.x over cleartext on loopback by default.
 2. Brook matches a literal route first. A dynamic pattern such as `/notes/:id` captures a decoded segment. Duplicate or overlapping dynamic patterns for one method are rejected during registration. Dot segments, encoded separators, malformed percent escapes and empty segments fail. There is no implicit trailing slash redirect. HEAD uses the GET controller.
-3. For protected routes, Brook verifies a bearer credential and records the granted role in the request state. Pre-hooks then run in registration order. A failure short-circuits the chain.
-4. Typed body adapters require `application/json` with no parameters or one UTF-8 charset. Compressed input, duplicate fields and invalid UTF-8 are rejected. The transport reads a bounded 65,536-byte UTF-8 body. `decode[I]` checks the compiled schema before calling the controller. Query strings and path parameters are text. Use `parse_int` and business checks at the request boundary.
+3. For protected routes, Brook verifies a bearer credential and records the granted role in the request state. Brook checks declared numeric inputs before running pre-hooks in registration order. A failure short-circuits the chain.
+4. Typed body adapters require `application/json` with no parameters or one UTF-8 charset. Compressed input, duplicate fields and invalid UTF-8 are rejected. The transport reads a bounded 65,536-byte UTF-8 body. `decode[I]` checks the compiled schema before calling the controller. Raw query strings and path parameters remain available as text.
 5. The controller returns a typed value or a raw reply. Buffered responses visit the post-hooks in registration order. Headers are hardened before sending. A started stream or upgraded socket skips the buffered post-hooks.
 6. Application failures map to JSON errors. Logs contain request ID, method, route pattern, status and duration. They omit the query, body, credentials and concrete path. Protocol rejections before dispatch and unexpected runtime traps have separate transport handling.
 
 Use `brook.param(req, "id")?` for a required capture, `brook.query(req, "limit", "20")` for a query default and `brook.header(req, "accept")` for a case-normalized header lookup. A request has an initially empty `state: Table[Text]` per invocation. Hook mutations are visible to subsequent handlers.
+
+### Numeric path and query parameters
+
+Register the route first. A call to `brook.int_path(app, "GET", "/notes/:id", "id", 1, 9007199254740991)?` makes the capture a required, positive integer. The [Notes service](../examples/notes/notes.brin) declares its page size once with `brook.int_query(app, "GET", "/notes", "limit", 1, 100, 20)?`. A missing value selects 20. Empty, out-of-range and non-decimal values fail with HTTP 400. The same rules set the OpenAPI type, minimum, maximum and query default. Unknown query keys have no effect unless the application reads them.
+
+Use `let count = brook.number(req, "limit")?` inside a hook or controller to get a checked `Int`. Calling `number` for an undeclared parameter is a configuration error. Each method has its own declarations. Use the same path capture names across methods to keep the OpenAPI path unique. Startup rejects inconsistent templates, duplicate numeric rules, missing captures, name collisions and out-of-bounds defaults.
 
 ### Errors
 
@@ -115,7 +121,7 @@ Pass the complete ordered list of migrations on every launch. The runner stores 
 
 ## OpenAPI
 
-Call `brook.docs(app, title, version)?` after route registration. It snapshots `brook.openapi` and installs `GET /openapi.json`. Type descriptors drive the request and response schemas, required fields and additional-property policy. Protected operations include a bearer requirement and `x-role`. Dynamic names use OpenAPI braces. Raw routes provide less type information than typed routes. Socket sessions are omitted. Custom query rules, business constraints, post-hook transformations and all possible status codes are not inferred. [The checked-in demo specification](../examples/notes/openapi.json) can be inspected without a running process.
+Call `brook.docs(app, title, version)?` after route registration. It snapshots `brook.openapi` and installs `GET /openapi.json`. Type descriptors drive the request and response schemas, required fields and additional-property policy. Protected operations include a bearer requirement and `x-role`. Dynamic names use OpenAPI braces. Raw routes provide less type information than typed routes. Socket sessions are omitted. Additional custom query rules, business constraints, post-hook transformations and all possible status codes are not inferred. [The checked-in demo specification](../examples/notes/openapi.json) can be inspected without a running process.
 
 ## Operational settings
 

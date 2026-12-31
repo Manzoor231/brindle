@@ -1,7 +1,7 @@
 {
   "version": 1,
   "ok": true,
-  "revision": "f5eb753b4904c3ce48b95df3eaddf1dba15615204aa5016b9e63d41d19a4cbc9",
+  "revision": "570d3cf0d6759a4e84bc43f08049443712379b88df2b84d5cfe798f70209a42c",
   "modules": [
     {
       "name": "brook",
@@ -10,9 +10,9 @@
         {
           "name": "Request",
           "kind": "type",
-          "node": 24,
+          "node": 27,
           "result": null,
-          "signature": "pub type Request { exchange: Exchange, method: Text, path: Text, pattern: Text, params: Table[Text], query: Table[Text], headers: Table[Text], state: Table[Text], id: Text }",
+          "signature": "pub type Request { exchange: Exchange, method: Text, path: Text, pattern: Text, params: Table[Text], query: Table[Text], numbers: Table[Int], headers: Table[Text], state: Table[Text], id: Text }",
           "description": "Per-request data. Use state for middleware and params for decoded path captures.",
           "exported": true,
           "async": false,
@@ -49,6 +49,11 @@
               "type": "Table[Text]"
             },
             {
+              "name": "numbers",
+              "kind": "field",
+              "type": "Table[Int]"
+            },
+            {
               "name": "headers",
               "kind": "field",
               "type": "Table[Text]"
@@ -81,7 +86,7 @@
         {
           "name": "Reply",
           "kind": "type",
-          "node": 34,
+          "node": 37,
           "result": null,
           "signature": "pub type Reply { status: Int, media: Text, body: Text, headers: Table[Text] }",
           "description": "A buffered response with a status, media type, text body and mutable header table.",
@@ -113,13 +118,13 @@
           "span": {
             "file": 0,
             "start": {
-              "offset": 456,
-              "line": 18,
+              "offset": 479,
+              "line": 19,
               "column": 10
             },
             "end": {
-              "offset": 461,
-              "line": 18,
+              "offset": 484,
+              "line": 19,
               "column": 15
             }
           }
@@ -127,7 +132,7 @@
         {
           "name": "App",
           "kind": "type",
-          "node": 78,
+          "node": 93,
           "result": null,
           "signature": "pub type App { routes: Table[Route], dynamic: Table[Route], before_hooks: Table[Job[Request, Unit]], after_hooks: Table[Job[Request, Reply, Reply]], credentials: Table[Text], logging: Bool, roles: Table[Text] }",
           "description": "Route table, hooks and credential configuration. Construct with app().",
@@ -174,13 +179,13 @@
           "span": {
             "file": 0,
             "start": {
-              "offset": 756,
-              "line": 31,
+              "offset": 871,
+              "line": 35,
               "column": 10
             },
             "end": {
-              "offset": 759,
-              "line": 31,
+              "offset": 874,
+              "line": 35,
               "column": 13
             }
           }
@@ -188,7 +193,7 @@
         {
           "name": "app",
           "kind": "fn",
-          "node": 141,
+          "node": 156,
           "result": "App",
           "signature": "pub fn app() -> App",
           "description": "Start an empty application with access logging enabled unless BRIN_LOG is off.",
@@ -199,13 +204,13 @@
           "span": {
             "file": 0,
             "start": {
-              "offset": 1211,
-              "line": 45,
+              "offset": 1326,
+              "line": 49,
               "column": 8
             },
             "end": {
-              "offset": 1214,
-              "line": 45,
+              "offset": 1329,
+              "line": 49,
               "column": 11
             }
           }
@@ -213,7 +218,7 @@
         {
           "name": "reply",
           "kind": "fn",
-          "node": 163,
+          "node": 178,
           "result": "Reply",
           "signature": "pub fn reply(status: Int, media: Text, body: Text) -> Reply",
           "description": "Construct a buffered reply using an explicit media type.",
@@ -240,13 +245,13 @@
           "span": {
             "file": 0,
             "start": {
-              "offset": 1581,
-              "line": 58,
+              "offset": 1696,
+              "line": 62,
               "column": 8
             },
             "end": {
-              "offset": 1586,
-              "line": 58,
+              "offset": 1701,
+              "line": 62,
               "column": 13
             }
           }
@@ -254,7 +259,7 @@
         {
           "name": "text",
           "kind": "fn",
-          "node": 176,
+          "node": 191,
           "result": "Reply",
           "signature": "pub fn text(status: Int, value: Text) -> Reply",
           "description": "Construct a UTF-8 plain text reply.",
@@ -276,13 +281,13 @@
           "span": {
             "file": 0,
             "start": {
-              "offset": 1766,
-              "line": 63,
+              "offset": 1881,
+              "line": 67,
               "column": 8
             },
             "end": {
-              "offset": 1770,
-              "line": 63,
+              "offset": 1885,
+              "line": 67,
               "column": 12
             }
           }
@@ -290,7 +295,7 @@
         {
           "name": "json",
           "kind": "fn",
-          "node": 192,
+          "node": 207,
           "result": "Reply",
           "signature": "pub fn json[T: Json](status: Int, value: T) -> Reply",
           "description": "Construct a JSON reply from a statically checked wire value.",
@@ -317,13 +322,13 @@
           "span": {
             "file": 0,
             "start": {
-              "offset": 1941,
-              "line": 68,
+              "offset": 2056,
+              "line": 72,
               "column": 8
             },
             "end": {
-              "offset": 1945,
-              "line": 68,
+              "offset": 2060,
+              "line": 72,
               "column": 12
             }
           }
@@ -331,7 +336,7 @@
         {
           "name": "empty",
           "kind": "fn",
-          "node": 201,
+          "node": 216,
           "result": "Reply",
           "signature": "pub fn empty() -> Reply",
           "description": "Construct a 204 reply without a body.",
@@ -342,13 +347,13 @@
           "span": {
             "file": 0,
             "start": {
-              "offset": 2113,
-              "line": 73,
+              "offset": 2228,
+              "line": 77,
               "column": 8
             },
             "end": {
-              "offset": 2118,
-              "line": 73,
+              "offset": 2233,
+              "line": 77,
               "column": 13
             }
           }
@@ -356,7 +361,7 @@
         {
           "name": "param",
           "kind": "fn",
-          "node": 215,
+          "node": 230,
           "result": "Text",
           "signature": "pub fn param(req: Request, key: Text) -> Text!",
           "description": "Read a required decoded path segment or fail with missing.",
@@ -378,13 +383,13 @@
           "span": {
             "file": 0,
             "start": {
-              "offset": 2242,
-              "line": 78,
+              "offset": 2357,
+              "line": 82,
               "column": 8
             },
             "end": {
-              "offset": 2247,
-              "line": 78,
+              "offset": 2362,
+              "line": 82,
               "column": 13
             }
           }
@@ -392,7 +397,7 @@
         {
           "name": "header",
           "kind": "fn",
-          "node": 231,
+          "node": 246,
           "result": "Text",
           "signature": "pub fn header(req: Request, name: Text) -> Text",
           "description": "Look up a header without regard to case. Missing headers return empty text.",
@@ -414,13 +419,13 @@
           "span": {
             "file": 0,
             "start": {
-              "offset": 2407,
-              "line": 83,
+              "offset": 2522,
+              "line": 87,
               "column": 8
             },
             "end": {
-              "offset": 2413,
-              "line": 83,
+              "offset": 2528,
+              "line": 87,
               "column": 14
             }
           }
@@ -428,7 +433,7 @@
         {
           "name": "query",
           "kind": "fn",
-          "node": 247,
+          "node": 262,
           "result": "Text",
           "signature": "pub fn query(req: Request, name: Text, fallback: Text) -> Text",
           "description": "Read a decoded query parameter or return the supplied fallback.",
@@ -455,21 +460,174 @@
           "span": {
             "file": 0,
             "start": {
-              "offset": 2573,
-              "line": 88,
+              "offset": 2688,
+              "line": 92,
               "column": 8
             },
             "end": {
-              "offset": 2578,
-              "line": 88,
+              "offset": 2693,
+              "line": 92,
               "column": 13
+            }
+          }
+        },
+        {
+          "name": "int_path",
+          "kind": "fn",
+          "node": 423,
+          "result": "Unit",
+          "signature": "pub fn int_path(app: App, method: Text, pattern: Text, name: Text, low: Int, high: Int)!",
+          "description": "Declare a required integer path capture with inclusive bounds. Register after the route.",
+          "exported": true,
+          "async": false,
+          "throws": true,
+          "params": [
+            {
+              "name": "app",
+              "kind": "param",
+              "type": "App"
+            },
+            {
+              "name": "method",
+              "kind": "param",
+              "type": "Text"
+            },
+            {
+              "name": "pattern",
+              "kind": "param",
+              "type": "Text"
+            },
+            {
+              "name": "name",
+              "kind": "param",
+              "type": "Text"
+            },
+            {
+              "name": "low",
+              "kind": "param",
+              "type": "Int"
+            },
+            {
+              "name": "high",
+              "kind": "param",
+              "type": "Int"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 3790,
+              "line": 121,
+              "column": 8
+            },
+            "end": {
+              "offset": 3798,
+              "line": 121,
+              "column": 16
+            }
+          }
+        },
+        {
+          "name": "int_query",
+          "kind": "fn",
+          "node": 457,
+          "result": "Unit",
+          "signature": "pub fn int_query(app: App, method: Text, pattern: Text, name: Text, low: Int, high: Int, fallback: Int)!",
+          "description": "Declare an optional integer query parameter with inclusive bounds and a checked default.",
+          "exported": true,
+          "async": false,
+          "throws": true,
+          "params": [
+            {
+              "name": "app",
+              "kind": "param",
+              "type": "App"
+            },
+            {
+              "name": "method",
+              "kind": "param",
+              "type": "Text"
+            },
+            {
+              "name": "pattern",
+              "kind": "param",
+              "type": "Text"
+            },
+            {
+              "name": "name",
+              "kind": "param",
+              "type": "Text"
+            },
+            {
+              "name": "low",
+              "kind": "param",
+              "type": "Int"
+            },
+            {
+              "name": "high",
+              "kind": "param",
+              "type": "Int"
+            },
+            {
+              "name": "fallback",
+              "kind": "param",
+              "type": "Int"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 4076,
+              "line": 126,
+              "column": 8
+            },
+            "end": {
+              "offset": 4085,
+              "line": 126,
+              "column": 17
+            }
+          }
+        },
+        {
+          "name": "number",
+          "kind": "fn",
+          "node": 577,
+          "result": "Int",
+          "signature": "pub fn number(req: Request, name: Text) -> Int!",
+          "description": "Read an integer checked before the request hooks. Undeclared parameters are a configuration error.",
+          "exported": true,
+          "async": false,
+          "throws": true,
+          "params": [
+            {
+              "name": "req",
+              "kind": "param",
+              "type": "Request"
+            },
+            {
+              "name": "name",
+              "kind": "param",
+              "type": "Text"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 4911,
+              "line": 147,
+              "column": 8
+            },
+            "end": {
+              "offset": 4917,
+              "line": 147,
+              "column": 14
             }
           }
         },
         {
           "name": "before",
           "kind": "fn",
-          "node": 278,
+          "node": 608,
           "result": "Unit",
           "signature": "pub fn before(app: App, name: Text, middleware: Job[Request, Unit])!",
           "description": "Register a named request hook after authorization and before the controller.",
@@ -496,13 +654,13 @@
           "span": {
             "file": 0,
             "start": {
-              "offset": 2764,
-              "line": 93,
+              "offset": 5201,
+              "line": 155,
               "column": 8
             },
             "end": {
-              "offset": 2770,
-              "line": 93,
+              "offset": 5207,
+              "line": 155,
               "column": 14
             }
           }
@@ -510,7 +668,7 @@
         {
           "name": "after",
           "kind": "fn",
-          "node": 310,
+          "node": 640,
           "result": "Unit",
           "signature": "pub fn after(app: App, name: Text, middleware: Job[Request, Reply, Reply])!",
           "description": "Register a named transformation of successful buffered replies.",
@@ -537,13 +695,13 @@
           "span": {
             "file": 0,
             "start": {
-              "offset": 3053,
-              "line": 101,
+              "offset": 5490,
+              "line": 163,
               "column": 8
             },
             "end": {
-              "offset": 3058,
-              "line": 101,
+              "offset": 5495,
+              "line": 163,
               "column": 13
             }
           }
@@ -551,7 +709,7 @@
         {
           "name": "credential",
           "kind": "fn",
-          "node": 349,
+          "node": 679,
           "result": "Unit",
           "signature": "pub fn credential(app: App, role: Text, env: Text)!",
           "description": "Role names map to environment variable names, never to embedded secrets.",
@@ -578,13 +736,13 @@
           "span": {
             "file": 0,
             "start": {
-              "offset": 3356,
-              "line": 109,
+              "offset": 5793,
+              "line": 171,
               "column": 8
             },
             "end": {
-              "offset": 3366,
-              "line": 109,
+              "offset": 5803,
+              "line": 171,
               "column": 18
             }
           }
@@ -592,7 +750,7 @@
         {
           "name": "protect",
           "kind": "fn",
-          "node": 412,
+          "node": 742,
           "result": "Unit",
           "signature": "pub fn protect(app: App, method: Text, pattern: Text, role: Text)!",
           "description": "Require a known role for an existing method and pattern. Register credentials first.",
@@ -624,13 +782,13 @@
           "span": {
             "file": 0,
             "start": {
-              "offset": 3774,
-              "line": 121,
+              "offset": 6211,
+              "line": 183,
               "column": 8
             },
             "end": {
-              "offset": 3781,
-              "line": 121,
+              "offset": 6218,
+              "line": 183,
               "column": 15
             }
           }
@@ -638,7 +796,7 @@
         {
           "name": "route",
           "kind": "fn",
-          "node": 943,
+          "node": 1366,
           "result": "Unit",
           "signature": "pub fn route(app: App, method: Text, pattern: Text, handler: Job[Request, Reply])!",
           "description": "Register a low-level handler with custom status, body or streaming behavior.",
@@ -670,13 +828,13 @@
           "span": {
             "file": 0,
             "start": {
-              "offset": 7337,
-              "line": 229,
+              "offset": 10388,
+              "line": 310,
               "column": 8
             },
             "end": {
-              "offset": 7342,
-              "line": 229,
+              "offset": 10393,
+              "line": 310,
               "column": 13
             }
           }
@@ -684,7 +842,7 @@
         {
           "name": "get",
           "kind": "fn",
-          "node": 984,
+          "node": 1407,
           "result": "Unit",
           "signature": "pub fn get[O: Json](app: App, pattern: Text, controller: Job[Request, O])!",
           "description": "Register an asynchronous GET controller returning a typed JSON response.",
@@ -716,13 +874,13 @@
           "span": {
             "file": 0,
             "start": {
-              "offset": 7557,
-              "line": 234,
+              "offset": 10608,
+              "line": 315,
               "column": 8
             },
             "end": {
-              "offset": 7560,
-              "line": 234,
+              "offset": 10611,
+              "line": 315,
               "column": 11
             }
           }
@@ -730,7 +888,7 @@
         {
           "name": "body",
           "kind": "fn",
-          "node": 1080,
+          "node": 1503,
           "result": "T",
           "signature": "pub async fn body[T: Json](req: Request) -> T!",
           "description": "Consume a UTF-8 application/json body of at most 64 KiB and validate it against T.",
@@ -752,13 +910,13 @@
           "span": {
             "file": 0,
             "start": {
-              "offset": 7915,
-              "line": 243,
+              "offset": 10966,
+              "line": 324,
               "column": 14
             },
             "end": {
-              "offset": 7919,
-              "line": 243,
+              "offset": 10970,
+              "line": 324,
               "column": 18
             }
           }
@@ -766,7 +924,7 @@
         {
           "name": "post",
           "kind": "fn",
-          "node": 1159,
+          "node": 1582,
           "result": "Unit",
           "signature": "pub fn post[I: Json, O: Json](app: App, pattern: Text, controller: Job[Request, I, O])!",
           "description": "Register a JSON POST controller with typed input and a 201 result.",
@@ -803,13 +961,13 @@
           "span": {
             "file": 0,
             "start": {
-              "offset": 8967,
-              "line": 269,
+              "offset": 12018,
+              "line": 350,
               "column": 8
             },
             "end": {
-              "offset": 8971,
-              "line": 269,
+              "offset": 12022,
+              "line": 350,
               "column": 12
             }
           }
@@ -817,7 +975,7 @@
         {
           "name": "put_json",
           "kind": "fn",
-          "node": 1181,
+          "node": 1604,
           "result": "Unit",
           "signature": "pub fn put_json[I: Json, O: Json](app: App, pattern: Text, controller: Job[Request, I, O])!",
           "description": "Register a JSON PUT controller with typed input and a 200 result.",
@@ -854,13 +1012,13 @@
           "span": {
             "file": 0,
             "start": {
-              "offset": 9182,
-              "line": 274,
+              "offset": 12233,
+              "line": 355,
               "column": 8
             },
             "end": {
-              "offset": 9190,
-              "line": 274,
+              "offset": 12241,
+              "line": 355,
               "column": 16
             }
           }
@@ -868,7 +1026,7 @@
         {
           "name": "patch",
           "kind": "fn",
-          "node": 1203,
+          "node": 1626,
           "result": "Unit",
           "signature": "pub fn patch[I: Json, O: Json](app: App, pattern: Text, controller: Job[Request, I, O])!",
           "description": "Register a JSON PATCH controller with typed input and a 200 result.",
@@ -905,13 +1063,13 @@
           "span": {
             "file": 0,
             "start": {
-              "offset": 9402,
-              "line": 279,
+              "offset": 12453,
+              "line": 360,
               "column": 8
             },
             "end": {
-              "offset": 9407,
-              "line": 279,
+              "offset": 12458,
+              "line": 360,
               "column": 13
             }
           }
@@ -919,7 +1077,7 @@
         {
           "name": "start_stream",
           "kind": "fn",
-          "node": 1756,
+          "node": 2179,
           "result": "Unit",
           "signature": "pub fn start_stream(req: Request, media: Text)!",
           "description": "Begin a status 200 response with secure headers and the chosen media type.",
@@ -941,13 +1099,13 @@
           "span": {
             "file": 0,
             "start": {
-              "offset": 13169,
-              "line": 419,
+              "offset": 16220,
+              "line": 500,
               "column": 8
             },
             "end": {
-              "offset": 13181,
-              "line": 419,
+              "offset": 16232,
+              "line": 500,
               "column": 20
             }
           }
@@ -955,7 +1113,7 @@
         {
           "name": "chunk",
           "kind": "fn",
-          "node": 1771,
+          "node": 2194,
           "result": "Unit",
           "signature": "pub async fn chunk(req: Request, data: Text)!",
           "description": "Write one text chunk, waiting for downstream capacity.",
@@ -977,13 +1135,13 @@
           "span": {
             "file": 0,
             "start": {
-              "offset": 13391,
-              "line": 426,
+              "offset": 16442,
+              "line": 507,
               "column": 14
             },
             "end": {
-              "offset": 13396,
-              "line": 426,
+              "offset": 16447,
+              "line": 507,
               "column": 19
             }
           }
@@ -991,7 +1149,7 @@
         {
           "name": "finish",
           "kind": "fn",
-          "node": 1788,
+          "node": 2211,
           "result": "Reply",
           "signature": "pub fn finish(req: Request) -> Reply!",
           "description": "End an active stream and return a reply marker for the controller.",
@@ -1008,13 +1166,13 @@
           "span": {
             "file": 0,
             "start": {
-              "offset": 13544,
-              "line": 431,
+              "offset": 16595,
+              "line": 512,
               "column": 8
             },
             "end": {
-              "offset": 13550,
-              "line": 431,
+              "offset": 16601,
+              "line": 512,
               "column": 14
             }
           }
@@ -1022,7 +1180,7 @@
         {
           "name": "start_events",
           "kind": "fn",
-          "node": 1798,
+          "node": 2221,
           "result": "Unit",
           "signature": "pub fn start_events(req: Request)!",
           "description": "Begin a UTF-8 server-sent events stream.",
@@ -1039,13 +1197,13 @@
           "span": {
             "file": 0,
             "start": {
-              "offset": 13678,
-              "line": 437,
+              "offset": 16729,
+              "line": 518,
               "column": 8
             },
             "end": {
-              "offset": 13690,
-              "line": 437,
+              "offset": 16741,
+              "line": 518,
               "column": 20
             }
           }
@@ -1053,7 +1211,7 @@
         {
           "name": "event",
           "kind": "fn",
-          "node": 1818,
+          "node": 2241,
           "result": "Unit",
           "signature": "pub async fn event[T: Json](req: Request, data: T)!",
           "description": "Emit one JSON-encoded server-sent data event and wait for downstream capacity.",
@@ -1080,13 +1238,13 @@
           "span": {
             "file": 0,
             "start": {
-              "offset": 13863,
-              "line": 442,
+              "offset": 16914,
+              "line": 523,
               "column": 14
             },
             "end": {
-              "offset": 13868,
-              "line": 442,
+              "offset": 16919,
+              "line": 523,
               "column": 19
             }
           }
@@ -1094,7 +1252,7 @@
         {
           "name": "websocket",
           "kind": "fn",
-          "node": 1884,
+          "node": 2307,
           "result": "Unit",
           "signature": "pub fn websocket(app: App, pattern: Text, handler: Job[Request, Socket, Unit])!",
           "description": "Register an upgraded text socket controller. Use method WS for role protection.",
@@ -1121,13 +1279,13 @@
           "span": {
             "file": 0,
             "start": {
-              "offset": 14051,
-              "line": 447,
+              "offset": 17102,
+              "line": 528,
               "column": 8
             },
             "end": {
-              "offset": 14060,
-              "line": 447,
+              "offset": 17111,
+              "line": 528,
               "column": 17
             }
           }
@@ -1135,7 +1293,7 @@
         {
           "name": "download",
           "kind": "fn",
-          "node": 1914,
+          "node": 2337,
           "result": "Reply",
           "signature": "pub async fn download(name: Text) -> Reply!",
           "description": "Read a validated text file and serve it as a download.",
@@ -1152,13 +1310,13 @@
           "span": {
             "file": 0,
             "start": {
-              "offset": 14542,
-              "line": 465,
+              "offset": 17593,
+              "line": 546,
               "column": 14
             },
             "end": {
-              "offset": 14550,
-              "line": 465,
+              "offset": 17601,
+              "line": 546,
               "column": 22
             }
           }
@@ -1166,7 +1324,7 @@
         {
           "name": "listen",
           "kind": "fn",
-          "node": 2179,
+          "node": 2620,
           "result": "Unit",
           "signature": "pub async fn listen(app: App, port: Int)!",
           "description": "Serve requests on BRIN_HOST and the supplied port until shutdown.",
@@ -1188,13 +1346,13 @@
           "span": {
             "file": 0,
             "start": {
-              "offset": 16335,
-              "line": 526,
+              "offset": 19478,
+              "line": 610,
               "column": 14
             },
             "end": {
-              "offset": 16341,
-              "line": 526,
+              "offset": 19484,
+              "line": 610,
               "column": 20
             }
           }
@@ -1202,7 +1360,7 @@
         {
           "name": "openapi",
           "kind": "fn",
-          "node": 2494,
+          "node": 3041,
           "result": "Text",
           "signature": "pub fn openapi(app: App, title: Text, version: Text) -> Text!",
           "description": "Generate OpenAPI 3.1 JSON for currently registered HTTP routes and roles.",
@@ -1229,13 +1387,13 @@
           "span": {
             "file": 0,
             "start": {
-              "offset": 17852,
-              "line": 572,
+              "offset": 21680,
+              "line": 678,
               "column": 8
             },
             "end": {
-              "offset": 17859,
-              "line": 572,
+              "offset": 21687,
+              "line": 678,
               "column": 15
             }
           }
@@ -1243,7 +1401,7 @@
         {
           "name": "docs",
           "kind": "fn",
-          "node": 2529,
+          "node": 3076,
           "result": "Unit",
           "signature": "pub fn docs(app: App, title: Text, version: Text)!",
           "description": "Snapshot the current OpenAPI document as GET /openapi.json. Call after registering routes.",
@@ -1270,13 +1428,13 @@
           "span": {
             "file": 0,
             "start": {
-              "offset": 18877,
-              "line": 595,
+              "offset": 22705,
+              "line": 701,
               "column": 8
             },
             "end": {
-              "offset": 18881,
-              "line": 595,
+              "offset": 22709,
+              "line": 701,
               "column": 12
             }
           }
@@ -1284,7 +1442,7 @@
         {
           "name": "delete",
           "kind": "fn",
-          "node": 2674,
+          "node": 3221,
           "result": "Unit",
           "signature": "pub fn delete[O: Json](app: App, pattern: Text, controller: Job[Request, O])!",
           "description": "Register a DELETE controller returning a typed JSON result with status 200.",
@@ -1316,13 +1474,13 @@
           "span": {
             "file": 0,
             "start": {
-              "offset": 20011,
-              "line": 631,
+              "offset": 23839,
+              "line": 737,
               "column": 8
             },
             "end": {
-              "offset": 20017,
-              "line": 631,
+              "offset": 23845,
+              "line": 737,
               "column": 14
             }
           }
