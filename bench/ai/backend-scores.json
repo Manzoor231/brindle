@@ -1,0 +1,429 @@
+{
+  "summary": {
+    "Brindle": {
+      "tasks": 24,
+      "compiled": 13,
+      "passed": 10,
+      "meanPromptTokens": 259.33,
+      "meanResponseTokens": 37.08
+    },
+    "TypeScript": {
+      "tasks": 24,
+      "compiled": 24,
+      "passed": 24,
+      "meanPromptTokens": 251,
+      "meanResponseTokens": 29.17
+    }
+  },
+  "attempts": [
+    {
+      "id": 1,
+      "language": "Brindle",
+      "compiled": true,
+      "passed": true,
+      "promptTokens": 259,
+      "outputTokens": 50
+    },
+    {
+      "id": 2,
+      "language": "Brindle",
+      "compiled": true,
+      "passed": false,
+      "promptTokens": 259,
+      "outputTokens": 25,
+      "error": "wrong result"
+    },
+    {
+      "id": 3,
+      "language": "Brindle",
+      "compiled": true,
+      "passed": true,
+      "promptTokens": 256,
+      "outputTokens": 41
+    },
+    {
+      "id": 4,
+      "language": "Brindle",
+      "compiled": true,
+      "passed": true,
+      "promptTokens": 254,
+      "outputTokens": 23
+    },
+    {
+      "id": 5,
+      "language": "Brindle",
+      "compiled": true,
+      "passed": true,
+      "promptTokens": 260,
+      "outputTokens": 55
+    },
+    {
+      "id": 6,
+      "language": "Brindle",
+      "compiled": true,
+      "passed": true,
+      "promptTokens": 258,
+      "outputTokens": 37
+    },
+    {
+      "id": 7,
+      "language": "Brindle",
+      "compiled": true,
+      "passed": true,
+      "promptTokens": 265,
+      "outputTokens": 31
+    },
+    {
+      "id": 8,
+      "language": "Brindle",
+      "compiled": false,
+      "passed": false,
+      "promptTokens": 281,
+      "outputTokens": 47,
+      "error": "N001",
+      "message": "Unknown name 'bool'"
+    },
+    {
+      "id": 9,
+      "language": "Brindle",
+      "compiled": true,
+      "passed": true,
+      "promptTokens": 258,
+      "outputTokens": 29
+    },
+    {
+      "id": 10,
+      "language": "Brindle",
+      "compiled": true,
+      "passed": false,
+      "promptTokens": 275,
+      "outputTokens": 31,
+      "error": "wrong result"
+    },
+    {
+      "id": 11,
+      "language": "Brindle",
+      "compiled": true,
+      "passed": false,
+      "promptTokens": 255,
+      "outputTokens": 24,
+      "error": "wrong result"
+    },
+    {
+      "id": 12,
+      "language": "Brindle",
+      "compiled": true,
+      "passed": true,
+      "promptTokens": 266,
+      "outputTokens": 44
+    },
+    {
+      "id": 13,
+      "language": "Brindle",
+      "compiled": false,
+      "passed": false,
+      "promptTokens": 254,
+      "outputTokens": 24,
+      "error": "T004",
+      "message": "Text has no field 'to_lowercase'"
+    },
+    {
+      "id": 14,
+      "language": "Brindle",
+      "compiled": false,
+      "passed": false,
+      "promptTokens": 261,
+      "outputTokens": 28,
+      "error": "P006",
+      "message": "Missing statement separator"
+    },
+    {
+      "id": 15,
+      "language": "Brindle",
+      "compiled": false,
+      "passed": false,
+      "promptTokens": 257,
+      "outputTokens": 33,
+      "error": "T004",
+      "message": "Text has no field 'to_lowercase'"
+    },
+    {
+      "id": 16,
+      "language": "Brindle",
+      "compiled": false,
+      "passed": false,
+      "promptTokens": 260,
+      "outputTokens": 28,
+      "error": "T004",
+      "message": "Text has no field 'starts'"
+    },
+    {
+      "id": 17,
+      "language": "Brindle",
+      "compiled": true,
+      "passed": true,
+      "promptTokens": 255,
+      "outputTokens": 37
+    },
+    {
+      "id": 18,
+      "language": "Brindle",
+      "compiled": false,
+      "passed": false,
+      "promptTokens": 249,
+      "outputTokens": 32,
+      "error": "T004",
+      "message": "Text has no field 'len'"
+    },
+    {
+      "id": 19,
+      "language": "Brindle",
+      "compiled": false,
+      "passed": false,
+      "promptTokens": 256,
+      "outputTokens": 50,
+      "error": "P007",
+      "message": "Expected an expression"
+    },
+    {
+      "id": 20,
+      "language": "Brindle",
+      "compiled": false,
+      "passed": false,
+      "promptTokens": 261,
+      "outputTokens": 52,
+      "error": "P007",
+      "message": "Expected an expression"
+    },
+    {
+      "id": 21,
+      "language": "Brindle",
+      "compiled": false,
+      "passed": false,
+      "promptTokens": 259,
+      "outputTokens": 49,
+      "error": "P002",
+      "message": "Expected an identifier"
+    },
+    {
+      "id": 22,
+      "language": "Brindle",
+      "compiled": false,
+      "passed": false,
+      "promptTokens": 256,
+      "outputTokens": 53,
+      "error": "P010",
+      "message": "Use var for a mutable local"
+    },
+    {
+      "id": 23,
+      "language": "Brindle",
+      "compiled": false,
+      "passed": false,
+      "promptTokens": 254,
+      "outputTokens": 29,
+      "error": "P007",
+      "message": "Expected an expression"
+    },
+    {
+      "id": 24,
+      "language": "Brindle",
+      "compiled": true,
+      "passed": true,
+      "promptTokens": 256,
+      "outputTokens": 38
+    },
+    {
+      "id": 1,
+      "language": "TypeScript",
+      "compiled": true,
+      "passed": true,
+      "promptTokens": 251,
+      "outputTokens": 30
+    },
+    {
+      "id": 2,
+      "language": "TypeScript",
+      "compiled": true,
+      "passed": true,
+      "promptTokens": 251,
+      "outputTokens": 28
+    },
+    {
+      "id": 3,
+      "language": "TypeScript",
+      "compiled": true,
+      "passed": true,
+      "promptTokens": 248,
+      "outputTokens": 29
+    },
+    {
+      "id": 4,
+      "language": "TypeScript",
+      "compiled": true,
+      "passed": true,
+      "promptTokens": 246,
+      "outputTokens": 25
+    },
+    {
+      "id": 5,
+      "language": "TypeScript",
+      "compiled": true,
+      "passed": true,
+      "promptTokens": 252,
+      "outputTokens": 29
+    },
+    {
+      "id": 6,
+      "language": "TypeScript",
+      "compiled": true,
+      "passed": true,
+      "promptTokens": 250,
+      "outputTokens": 27
+    },
+    {
+      "id": 7,
+      "language": "TypeScript",
+      "compiled": true,
+      "passed": true,
+      "promptTokens": 257,
+      "outputTokens": 30
+    },
+    {
+      "id": 8,
+      "language": "TypeScript",
+      "compiled": true,
+      "passed": true,
+      "promptTokens": 273,
+      "outputTokens": 47
+    },
+    {
+      "id": 9,
+      "language": "TypeScript",
+      "compiled": true,
+      "passed": true,
+      "promptTokens": 250,
+      "outputTokens": 28
+    },
+    {
+      "id": 10,
+      "language": "TypeScript",
+      "compiled": true,
+      "passed": true,
+      "promptTokens": 267,
+      "outputTokens": 33
+    },
+    {
+      "id": 11,
+      "language": "TypeScript",
+      "compiled": true,
+      "passed": true,
+      "promptTokens": 247,
+      "outputTokens": 23
+    },
+    {
+      "id": 12,
+      "language": "TypeScript",
+      "compiled": true,
+      "passed": true,
+      "promptTokens": 258,
+      "outputTokens": 43
+    },
+    {
+      "id": 13,
+      "language": "TypeScript",
+      "compiled": true,
+      "passed": true,
+      "promptTokens": 246,
+      "outputTokens": 21
+    },
+    {
+      "id": 14,
+      "language": "TypeScript",
+      "compiled": true,
+      "passed": true,
+      "promptTokens": 253,
+      "outputTokens": 24
+    },
+    {
+      "id": 15,
+      "language": "TypeScript",
+      "compiled": true,
+      "passed": true,
+      "promptTokens": 249,
+      "outputTokens": 30
+    },
+    {
+      "id": 16,
+      "language": "TypeScript",
+      "compiled": true,
+      "passed": true,
+      "promptTokens": 252,
+      "outputTokens": 26
+    },
+    {
+      "id": 17,
+      "language": "TypeScript",
+      "compiled": true,
+      "passed": true,
+      "promptTokens": 247,
+      "outputTokens": 28
+    },
+    {
+      "id": 18,
+      "language": "TypeScript",
+      "compiled": true,
+      "passed": true,
+      "promptTokens": 241,
+      "outputTokens": 23
+    },
+    {
+      "id": 19,
+      "language": "TypeScript",
+      "compiled": true,
+      "passed": true,
+      "promptTokens": 247,
+      "outputTokens": 31
+    },
+    {
+      "id": 20,
+      "language": "TypeScript",
+      "compiled": true,
+      "passed": true,
+      "promptTokens": 252,
+      "outputTokens": 30
+    },
+    {
+      "id": 21,
+      "language": "TypeScript",
+      "compiled": true,
+      "passed": true,
+      "promptTokens": 250,
+      "outputTokens": 33
+    },
+    {
+      "id": 22,
+      "language": "TypeScript",
+      "compiled": true,
+      "passed": true,
+      "promptTokens": 247,
+      "outputTokens": 29
+    },
+    {
+      "id": 23,
+      "language": "TypeScript",
+      "compiled": true,
+      "passed": true,
+      "promptTokens": 244,
+      "outputTokens": 25
+    },
+    {
+      "id": 24,
+      "language": "TypeScript",
+      "compiled": true,
+      "passed": true,
+      "promptTokens": 246,
+      "outputTokens": 28
+    }
+  ]
+}
