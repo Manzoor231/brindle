@@ -7,6 +7,7 @@ npm ci
 npm run build
 npm --prefix bench/comparison ci
 mkdir -p bench/runs
+python3 bench/batch.py --output bench/runs/batch.json
 python3 bench/servers.py --output bench/runs/http.json
 python3 bench/compile.py --output bench/runs/compile.json
 node bench/comparison/tokens.mjs bench/runs/tokens.json
@@ -14,9 +15,12 @@ node bench/comparison/tokens.mjs bench/runs/tokens.json
 
 Run benchmarks one at a time on a quiet host. Save new observations in `bench/runs` to keep the published evidence unchanged. For a short HTTP smoke run, add `--targets Brook Express --rounds 1 --warmup 200 --duration 500`. A smoke run tests the harness. Use repeated measurements for comparisons.
 
+The checked-in [report](../docs/benchmarks.md) and [offline explorer](../docs/benchmarks.html) use the release files in `bench/results`. Regenerate them with `npm run bench:report`. The generator checks measured sample counts, medians, prompts and per-answer verdicts before writing.
+
 ## Workloads
 
 * [HTTP](servers.py) prepares the seven services, chooses free ports, checks both routes, starts a fresh server for each route and iteration, runs a separate [closed-loop client](comparison/load.go), and records memory before warm-up and at the end. The client waits for headers and the body, validates the success status and exact trimmed JSON bytes on each request, and retains latencies. It counts timeouts and mismatches as errors. The harness aborts if any occur. Go client and Go service use `GOMAXPROCS=1` each. No request logging, TLS or database work is in the timed paths.
+* [Batch execution](batch.py) runs a short-lived program with ten million iterations. It checks the result independently using the 101-item period. The reported wall times include startup and exit but exclude compilation. The native build uses release optimization.
 * [Compilation](compile.py) changes the first function and a final assertion between adjacent runs. It measures whole subprocess wall time and Linux `wait4` usage. The standalone compiler reads a prepared file on stdin. Its symbol text is identical to the CLI input. All four executable targets are launched once per corpus size outside the timed block. Re-run with `--only 'brin check' 'brin build'` to focus on the CLI. The Blood and Go caches are warm. TypeScript uses strict mode, no ambient project types, ES2022 and skipLibCheck.
 * [Token counts](comparison/tokens.mjs) measures the UTF-8 text of the fixtures in the checkout, including newlines. Each JavaScript fixture also has a total with the shared helper appended. Counts for short idioms include no imports or library implementation. The snippets are a textual comparison. They were not all compiled and the languages have different numeric and ownership semantics.
 * [Artifact comparison](artifacts.py) expects two sets of standalone files. Build `examples/first.brin` and `examples/notes` with `bin/brin build FILE -o .build/first-before.mjs` and `-o .build/notes-before.mjs` in one revision. Save the files, then repeat for `first-trim.mjs` and `notes-trim.mjs` in the other. Run `python3 bench/artifacts.py --output bench/runs/artifacts.json`. The original revisions were `0aa452a` and `d1d3293`. Sizes include maps whose paths depend on checkout location. The first program includes an 8 ms asynchronous sleep. The server uses one in-memory SQLite worker. The first measurement ends on program exit, the second on the listening event.

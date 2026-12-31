@@ -4,7 +4,7 @@
 
 **Experimental 0.1.0** · Linux x86-64 tested · Node 24 application runtime · Optional native Blood target for synchronous programs
 
-[Research](docs/research.md) · [Language](docs/language.md) · [Architecture](docs/architecture.md) · [Brook](docs/framework.md) · [Agents](docs/agents.md) · [API index](docs/api/index.json) · [Measurements](docs/benchmarks.md) · [Security](docs/security.md)
+[Research](docs/research.md) · [Language](docs/language.md) · [Architecture](docs/architecture.md) · [Brook](docs/framework.md) · [Agents](docs/agents.md) · [API index](docs/api/index.json) · [Measurements](docs/benchmarks.md) · [Interactive benchmark report](docs/benchmarks.html) · [Security](docs/security.md)
 
 ```brin
 use brook
@@ -113,6 +113,12 @@ npm run docs:check
 ```
 
 For the full verification pass, including native parity, run `npm run verify`. Run `node probes/verify.mjs` for the isolated Blood capability tests. Rebuild the generated JSON references with `npm run docs` after changes to the API. The model and comparison packages are separate from the application toolchain. See [benchmark reproduction](bench/README.md).
+
+### Package and verify a release
+
+In a clean Linux x86-64 Git checkout, run `npm run verify` followed by `npm run release` with Python 3.12+. The second command archives the tracked source at HEAD, adds a build manifest, packages the prepared compiler and bundled runtimes, builds a standalone Notes module, computes checksums and tests the distribution without npm dependencies. Outputs go in `.build/dist`. To check the files again, change into the output directory and run `sha256sum -c brindle-SHA256SUMS.txt`. Checksums detect corruption. They do not authenticate the origin.
+
+The [Blood notices](third_party/blood) and [ws license](third_party/ws/LICENSE) accompany the package. The model weights, external compilers, package caches, personal credentials and databases are excluded. Regenerate the offline report from the archived data with `npm run bench:report`.
 
 ## Build a service or a native helper
 

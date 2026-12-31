@@ -1,0 +1,360 @@
+{
+  "metadata": {
+    "iterations": 10000000,
+    "expected": "2248510415",
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "node": "v24.22.3",
+    "go": "go version go1.27.5 linux/amd64",
+    "blood": "blood 0.0.28 (#de7e0ab5, store vintage #b6a0044a)",
+    "seed": 7995,
+    "warmups": 1
+  },
+  "summary": [
+    {
+      "target": "Brindle native",
+      "n": 13,
+      "ms": 42.006,
+      "cpu_ms": 41.299,
+      "min_ms": 31.452,
+      "max_ms": 54.088
+    },
+    {
+      "target": "Brindle Node",
+      "n": 13,
+      "ms": 191.349,
+      "cpu_ms": 207.146,
+      "min_ms": 142.014,
+      "max_ms": 298.225
+    },
+    {
+      "target": "Go",
+      "n": 13,
+      "ms": 22.747,
+      "cpu_ms": 24.037,
+      "min_ms": 17.713,
+      "max_ms": 35.246
+    },
+    {
+      "target": "JavaScript",
+      "n": 13,
+      "ms": 100.974,
+      "cpu_ms": 111.653,
+      "min_ms": 79.478,
+      "max_ms": 164.395
+    }
+  ],
+  "runs": [
+    {
+      "framework": "Brindle Node",
+      "block": 1,
+      "ms": 153.869,
+      "cpu_ms": 161.962
+    },
+    {
+      "framework": "JavaScript",
+      "block": 1,
+      "ms": 79.478,
+      "cpu_ms": 84.823
+    },
+    {
+      "framework": "Go",
+      "block": 1,
+      "ms": 24.891,
+      "cpu_ms": 24.037
+    },
+    {
+      "framework": "Brindle native",
+      "block": 1,
+      "ms": 48.037,
+      "cpu_ms": 47.575
+    },
+    {
+      "framework": "Brindle native",
+      "block": 2,
+      "ms": 54.088,
+      "cpu_ms": 53.545
+    },
+    {
+      "framework": "JavaScript",
+      "block": 2,
+      "ms": 86.899,
+      "cpu_ms": 92.674
+    },
+    {
+      "framework": "Brindle Node",
+      "block": 2,
+      "ms": 159.23,
+      "cpu_ms": 173.927
+    },
+    {
+      "framework": "Go",
+      "block": 2,
+      "ms": 20.482,
+      "cpu_ms": 21.395
+    },
+    {
+      "framework": "Go",
+      "block": 3,
+      "ms": 19.612,
+      "cpu_ms": 19.75
+    },
+    {
+      "framework": "Brindle native",
+      "block": 3,
+      "ms": 37.39,
+      "cpu_ms": 36.693
+    },
+    {
+      "framework": "JavaScript",
+      "block": 3,
+      "ms": 86.598,
+      "cpu_ms": 91.401
+    },
+    {
+      "framework": "Brindle Node",
+      "block": 3,
+      "ms": 193.72,
+      "cpu_ms": 208.47
+    },
+    {
+      "framework": "Brindle Node",
+      "block": 4,
+      "ms": 298.225,
+      "cpu_ms": 318.09
+    },
+    {
+      "framework": "Go",
+      "block": 4,
+      "ms": 27.445,
+      "cpu_ms": 25.794
+    },
+    {
+      "framework": "Brindle native",
+      "block": 4,
+      "ms": 36.074,
+      "cpu_ms": 35.652
+    },
+    {
+      "framework": "JavaScript",
+      "block": 4,
+      "ms": 100.974,
+      "cpu_ms": 111.653
+    },
+    {
+      "framework": "Brindle Node",
+      "block": 5,
+      "ms": 202.654,
+      "cpu_ms": 216.532
+    },
+    {
+      "framework": "Brindle native",
+      "block": 5,
+      "ms": 33.176,
+      "cpu_ms": 32.233
+    },
+    {
+      "framework": "Go",
+      "block": 5,
+      "ms": 20.366,
+      "cpu_ms": 19.987
+    },
+    {
+      "framework": "JavaScript",
+      "block": 5,
+      "ms": 137.029,
+      "cpu_ms": 139.205
+    },
+    {
+      "framework": "JavaScript",
+      "block": 6,
+      "ms": 118.666,
+      "cpu_ms": 130.633
+    },
+    {
+      "framework": "Brindle Node",
+      "block": 6,
+      "ms": 167.244,
+      "cpu_ms": 184.034
+    },
+    {
+      "framework": "Go",
+      "block": 6,
+      "ms": 17.713,
+      "cpu_ms": 17.399
+    },
+    {
+      "framework": "Brindle native",
+      "block": 6,
+      "ms": 42.006,
+      "cpu_ms": 41.299
+    },
+    {
+      "framework": "Brindle Node",
+      "block": 7,
+      "ms": 220.543,
+      "cpu_ms": 243.103
+    },
+    {
+      "framework": "JavaScript",
+      "block": 7,
+      "ms": 164.395,
+      "cpu_ms": 173.412
+    },
+    {
+      "framework": "Go",
+      "block": 7,
+      "ms": 35.246,
+      "cpu_ms": 35.154
+    },
+    {
+      "framework": "Brindle native",
+      "block": 7,
+      "ms": 51.044,
+      "cpu_ms": 50.161
+    },
+    {
+      "framework": "JavaScript",
+      "block": 8,
+      "ms": 111.838,
+      "cpu_ms": 122.233
+    },
+    {
+      "framework": "Brindle native",
+      "block": 8,
+      "ms": 45.337,
+      "cpu_ms": 44.95
+    },
+    {
+      "framework": "Go",
+      "block": 8,
+      "ms": 22.747,
+      "cpu_ms": 22.668
+    },
+    {
+      "framework": "Brindle Node",
+      "block": 8,
+      "ms": 142.014,
+      "cpu_ms": 154.676
+    },
+    {
+      "framework": "Go",
+      "block": 9,
+      "ms": 20.741,
+      "cpu_ms": 24.47
+    },
+    {
+      "framework": "Brindle native",
+      "block": 9,
+      "ms": 42.577,
+      "cpu_ms": 42.209
+    },
+    {
+      "framework": "Brindle Node",
+      "block": 9,
+      "ms": 276.045,
+      "cpu_ms": 277.148
+    },
+    {
+      "framework": "JavaScript",
+      "block": 9,
+      "ms": 109.168,
+      "cpu_ms": 121.084
+    },
+    {
+      "framework": "Brindle Node",
+      "block": 10,
+      "ms": 194.908,
+      "cpu_ms": 217.187
+    },
+    {
+      "framework": "JavaScript",
+      "block": 10,
+      "ms": 97.161,
+      "cpu_ms": 104.633
+    },
+    {
+      "framework": "Go",
+      "block": 10,
+      "ms": 32.959,
+      "cpu_ms": 26.646
+    },
+    {
+      "framework": "Brindle native",
+      "block": 10,
+      "ms": 33.993,
+      "cpu_ms": 32.529
+    },
+    {
+      "framework": "Brindle native",
+      "block": 11,
+      "ms": 43.666,
+      "cpu_ms": 43.004
+    },
+    {
+      "framework": "Go",
+      "block": 11,
+      "ms": 24.682,
+      "cpu_ms": 24.678
+    },
+    {
+      "framework": "JavaScript",
+      "block": 11,
+      "ms": 97.201,
+      "cpu_ms": 103.16
+    },
+    {
+      "framework": "Brindle Node",
+      "block": 11,
+      "ms": 155.703,
+      "cpu_ms": 167.663
+    },
+    {
+      "framework": "JavaScript",
+      "block": 12,
+      "ms": 89.822,
+      "cpu_ms": 96.016
+    },
+    {
+      "framework": "Go",
+      "block": 12,
+      "ms": 18.4,
+      "cpu_ms": 18.638
+    },
+    {
+      "framework": "Brindle native",
+      "block": 12,
+      "ms": 31.452,
+      "cpu_ms": 30.481
+    },
+    {
+      "framework": "Brindle Node",
+      "block": 12,
+      "ms": 191.349,
+      "cpu_ms": 207.146
+    },
+    {
+      "framework": "Brindle native",
+      "block": 13,
+      "ms": 33.112,
+      "cpu_ms": 32.685
+    },
+    {
+      "framework": "Brindle Node",
+      "block": 13,
+      "ms": 179.388,
+      "cpu_ms": 196.149
+    },
+    {
+      "framework": "JavaScript",
+      "block": 13,
+      "ms": 121.448,
+      "cpu_ms": 123.855
+    },
+    {
+      "framework": "Go",
+      "block": 13,
+      "ms": 26.484,
+      "cpu_ms": 26.755
+    }
+  ]
+}
