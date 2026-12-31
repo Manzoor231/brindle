@@ -171,3 +171,51 @@ pub fn abs(x: Int) -> Int {
     x
   }
 }
+// Fold a list from left to right using a starting value and a combining function.
+pub fn fold[T, U](items: List[T], initial: U, step: Fn[U, T, U]) -> U {
+  var result = initial
+  for item in items {
+    result = step(result, item)
+  }
+  result
+}
+
+// Return true when at least one element satisfies the predicate.
+pub fn any[T](items: List[T], predicate: Fn[T, Bool]) -> Bool {
+  for item in items {
+    if predicate(item) {
+      return true
+    }
+  }
+  false
+}
+
+// Return true when all elements satisfy the predicate, including an empty list.
+pub fn every[T](items: List[T], predicate: Fn[T, Bool]) -> Bool {
+  for item in items {
+    if !predicate(item) {
+      return false
+    }
+  }
+  true
+}
+
+// Sum integers starting from zero, trapping on overflow.
+pub fn sum(items: List[Int]) -> Int {
+  var result = 0
+  for item in items {
+    result += item
+  }
+  result
+}
+
+// Count elements satisfying an infallible predicate.
+pub fn count_if[T](items: List[T], predicate: Fn[T, Bool]) -> Int {
+  var result = 0
+  for item in items {
+    if predicate(item) {
+      result += 1
+    }
+  }
+  result
+}

@@ -11,7 +11,7 @@ const help = [
   'Brindle 0.1.0',
   '  brin new DIRECTORY [--api]',
   '  brin dev FILE',
-  '  brin grammar --signature "fn inc(x: Int) -> Int"',
+  '  brin grammar --signature "fn inc(x: Int) -> Int" [--typed]',
   '  brin lsp [--root DIRECTORY]',
   '  brin mcp [--root DIRECTORY] [--write] [--allow-run]',
   '  brin doc [MODULE or FILE] [--public] [--symbol NAME]',
@@ -34,7 +34,7 @@ export function parseArgs(args) {
   for (let i = 0; i < args.length; i++) {
     const x = args[i]
     if (x === '--') { rest = args.slice(i + 1); break }
-    if (['--json','--allow-run','--api','--inspect','--write','--check','--apply','--public','--no-map'].includes(x)) flags[x.slice(2)] = true
+    if (['--json','--allow-run','--api','--inspect','--write','--check','--apply','--public','--no-map','--typed'].includes(x)) flags[x.slice(2)] = true
     else if (['-o','--signature','--out','--node','--replace','--revision','--name','--root','--symbol'].includes(x)) {
       if (i + 1 === args.length) throw Error('Missing value for ' + x)
       flags[x === '-o' ? 'out' : x.slice(2)] = args[++i]
@@ -102,7 +102,8 @@ export async function main(argv) {
   }
   if (cmd === 'grammar') {
     const {grammar} = await import('./grammar.mjs')
-    process.stdout.write(grammar(flags.signature))
+    const generator = flags.typed ? (await import('./typed-grammar.mjs')).typedGrammar : grammar
+    process.stdout.write(generator(flags.signature))
     return 0
   }
   if (cmd === 'lsp') return (await import('./lsp.mjs')).lsp(flags.root ?? '.')

@@ -6,9 +6,10 @@ import { getQuickJS, shouldInterruptAfterDeadline } from 'quickjs-emscripten'
 import ts from 'typescript'
 import { buildSync } from 'esbuild'
 import { compiler, root } from '../../tools/compiler.mjs'
-const { default:tasks, languages, prompt } = await import(process.env.HOLDOUT ? './holdout.mjs' : './tasks.mjs')
+const { default:tasks, languages, prompt } = await import(process.env.BACKEND ? './backend.mjs' : process.env.HOLDOUT ? './holdout.mjs' : './tasks.mjs')
 
 const dir = dirname(fileURLToPath(import.meta.url))
+if (process.env.BACKEND && !process.argv[3]) throw Error('Supply an explicit results file for backend evaluation')
 const input = process.argv[2] || join(dir,'responses.jsonl')
 const results = process.argv[3] || join(dir,'scores.json')
 const rows = readFileSync(input,'utf8').trim().split('\n').map(s => JSON.parse(s))

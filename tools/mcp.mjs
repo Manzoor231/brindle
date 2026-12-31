@@ -3,6 +3,8 @@ import { join } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { analyze, lib, root } from './compiler.mjs'
 import { publicDocs, format, checkedEdit, fix } from './inspect.mjs'
+import { grammar } from './grammar.mjs'
+import { typedGrammar } from './typed-grammar.mjs'
 import { projectPath, serveRpc } from './rpc.mjs'
 
 const string = {type:'string'}
@@ -24,6 +26,7 @@ function resource(name,symbol) {
 
 function tools(write, run) {
   const available = [
+    tool('grammar','Generate GBNF from a helper signature. Set typed for a restricted typed expression profile.',{signature:string,typed:boolean},['signature']),
     tool('check','Type check a module graph and return precise diagnostics.',{path}),
     tool('lint','Check and lint an entry module.',{path}),
     tool('doc','Inspect declarations in a project file or a standard module.',{path,symbol:string,module:{type:'string',enum:resources.map(r=>r.name)}},[]),
@@ -57,6 +60,7 @@ export async function mcp(base, {write=false, run=false}={}) {
         throw Error('Invalid '+k)
     }
     const cmd = name.slice(5)
+    if (cmd==='grammar') return {ok:true,grammar:(args.typed?typedGrammar:grammar)(args.signature)}
     if (cmd==='doc' && args.module) return resource(args.module,args.symbol)
     if (args.apply && !write) throw Error('Start brin mcp with --write to apply edits')
     const file = projectPath(directory,args.path,cmd==='new')

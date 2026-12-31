@@ -1,11 +1,13 @@
+import { typedGrammar } from '../../tools/typed-grammar.mjs'
 import { getLlama, LlamaChatSession } from 'node-llama-cpp'
 import { appendFileSync, existsSync, readFileSync } from 'node:fs'
 import { grammar } from '../../tools/grammar.mjs'
 import { resolve } from 'node:path'
-const { default:tasks, languages, prompt } = await import(process.env.HOLDOUT ? './holdout.mjs' : './tasks.mjs')
+const { default:tasks, languages, prompt } = await import(process.env.BACKEND ? './backend.mjs' : process.env.HOLDOUT ? './holdout.mjs' : './tasks.mjs')
 
 const file = process.argv[3] || 'responses.jsonl'
 if (!process.argv[2]) throw Error('Usage: node generate.mjs MODEL.gguf [responses.jsonl]')
+if (process.env.BACKEND && !process.argv[3]) throw Error('Give the backend run an explicit output file')
 const existing = existsSync(file) ? readFileSync(file, 'utf8').trim().split('\n').filter(Boolean).map(s => JSON.parse(s)) : []
 const llama = await getLlama({ gpu: false, build: 'never' })
 const model = await llama.loadModel({ modelPath: resolve(process.argv[2]) })
@@ -19,7 +21,7 @@ for (const task of tasks) {
     const options = {}
     if (process.env.CONSTRAIN) {
       const sig = input.match(/Required signature: (.*)/)[1]
-      options.grammar = await llama.createGrammar({grammar:grammar(sig)})
+      options.grammar = await llama.createGrammar({grammar:(process.env.CONSTRAIN==='typed'?typedGrammar:grammar)(sig)})
     }
     const start = performance.now()
     const output = await session.prompt(input, { ...options, temperature: 0, seed: 993, maxTokens: 256 })

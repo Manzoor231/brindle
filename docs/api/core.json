@@ -1,7 +1,7 @@
 {
   "version": 1,
   "ok": true,
-  "revision": "74f3aaa7d70e9eae5755463596ce6748b16bfeaab40be60f06363617ad6ed01b",
+  "revision": "4f28fddbf5909d6590668011413bcf1b0dcf75104232f1934cc83ba0577765e9",
   "modules": [
     {
       "name": "core",
@@ -1592,6 +1592,211 @@
               "offset": 5150,
               "line": 167,
               "column": 11
+            }
+          }
+        },
+        {
+          "name": "fold",
+          "kind": "fn",
+          "node": 390,
+          "result": "U",
+          "signature": "pub fn fold[T, U](items: List[T], initial: U, step: Fn[U, T, U]) -> U",
+          "description": "Fold a list from left to right using a starting value and a combining function.",
+          "exported": true,
+          "async": false,
+          "throws": false,
+          "params": [
+            {
+              "name": "T",
+              "kind": "generic",
+              "type": null
+            },
+            {
+              "name": "U",
+              "kind": "generic",
+              "type": null
+            },
+            {
+              "name": "items",
+              "kind": "param",
+              "type": "List[T]"
+            },
+            {
+              "name": "initial",
+              "kind": "param",
+              "type": "U"
+            },
+            {
+              "name": "step",
+              "kind": "param",
+              "type": "Fn[U, T, U]"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 5301,
+              "line": 175,
+              "column": 8
+            },
+            "end": {
+              "offset": 5305,
+              "line": 175,
+              "column": 12
+            }
+          }
+        },
+        {
+          "name": "any",
+          "kind": "fn",
+          "node": 413,
+          "result": "Bool",
+          "signature": "pub fn any[T](items: List[T], predicate: Fn[T, Bool]) -> Bool",
+          "description": "Return true when at least one element satisfies the predicate.",
+          "exported": true,
+          "async": false,
+          "throws": false,
+          "params": [
+            {
+              "name": "T",
+              "kind": "generic",
+              "type": null
+            },
+            {
+              "name": "items",
+              "kind": "param",
+              "type": "List[T]"
+            },
+            {
+              "name": "predicate",
+              "kind": "param",
+              "type": "Fn[T, Bool]"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 5532,
+              "line": 184,
+              "column": 8
+            },
+            "end": {
+              "offset": 5535,
+              "line": 184,
+              "column": 11
+            }
+          }
+        },
+        {
+          "name": "every",
+          "kind": "fn",
+          "node": 437,
+          "result": "Bool",
+          "signature": "pub fn every[T](items: List[T], predicate: Fn[T, Bool]) -> Bool",
+          "description": "Return true when all elements satisfy the predicate, including an empty list.",
+          "exported": true,
+          "async": false,
+          "throws": false,
+          "params": [
+            {
+              "name": "T",
+              "kind": "generic",
+              "type": null
+            },
+            {
+              "name": "items",
+              "kind": "param",
+              "type": "List[T]"
+            },
+            {
+              "name": "predicate",
+              "kind": "param",
+              "type": "Fn[T, Bool]"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 5763,
+              "line": 194,
+              "column": 8
+            },
+            "end": {
+              "offset": 5768,
+              "line": 194,
+              "column": 13
+            }
+          }
+        },
+        {
+          "name": "sum",
+          "kind": "fn",
+          "node": 452,
+          "result": "Int",
+          "signature": "pub fn sum(items: List[Int]) -> Int",
+          "description": "Sum integers starting from zero, trapping on overflow.",
+          "exported": true,
+          "async": false,
+          "throws": false,
+          "params": [
+            {
+              "name": "items",
+              "kind": "param",
+              "type": "List[Int]"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 5974,
+              "line": 204,
+              "column": 8
+            },
+            "end": {
+              "offset": 5977,
+              "line": 204,
+              "column": 11
+            }
+          }
+        },
+        {
+          "name": "count_if",
+          "kind": "fn",
+          "node": 477,
+          "result": "Int",
+          "signature": "pub fn count_if[T](items: List[T], predicate: Fn[T, Bool]) -> Int",
+          "description": "Count elements satisfying an infallible predicate.",
+          "exported": true,
+          "async": false,
+          "throws": false,
+          "params": [
+            {
+              "name": "T",
+              "kind": "generic",
+              "type": null
+            },
+            {
+              "name": "items",
+              "kind": "param",
+              "type": "List[T]"
+            },
+            {
+              "name": "predicate",
+              "kind": "param",
+              "type": "Fn[T, Bool]"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 6140,
+              "line": 213,
+              "column": 8
+            },
+            "end": {
+              "offset": 6148,
+              "line": 213,
+              "column": 16
             }
           }
         }
