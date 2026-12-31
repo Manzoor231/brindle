@@ -41,7 +41,7 @@ fn list_type(tree: Tree, mut c: Checker, n: Node, expected: str, mode: Mode) -> 
         if item_type.is_empty() { item_type = actual.clone() }
         if parallel && head_type(c.facts[tree.nodes[child].kids[0]].ty) == "Job" { any_throws = true }
     }
-    if parallel { check_effects(n, c.context, mode, false, any_throws)? }
+    if parallel { check_effects(n, c.context, mode, Effects { is_async: false, throws: any_throws })? }
     if item_type.is_empty() {
         fail problem(n.span, "T011", "Cannot infer the element type of []", "Annotate the binding, e.g. let xs: List[Int] = [].")
     }
@@ -257,7 +257,7 @@ fn check(tree: Tree, input: Input, mut c: Checker) fails { Problem } {
     }
     if !c.diagnostics.is_empty() { return }
     for id in 1..tree.nodes.len() { validate_bounds(tree, c, id)? }
-    if (input.action == "emit" || input.action == "native") && !input.tests {
+    if (input.action == "emit" || input.action == "native" || input.action == "verify") && !input.tests {
         let main = c.symbols.get("${input.entry}.main") ?? 0
         let args = type_args(c.facts[main].ty)
         let result = args.pop() ?? ""

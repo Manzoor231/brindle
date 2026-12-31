@@ -40,8 +40,8 @@ for (const group of ['lib','examples']) {
   }
 }
 
-for (const name of ['language','framework']) {
-  const text=readFileSync(join(root,'docs',name+'.md'),'utf8')
+for (const name of ['language','framework','README']) {
+  const text=readFileSync(name==='README'?join(root,'README.md'):join(root,'docs',name+'.md'),'utf8')
   const blocks=[...text.matchAll(/\x60\x60\x60(?:text|brin)\n([\s\S]*?)\x60\x60\x60/g)]
   for (const [i,block] of blocks.entries()) {
     test('documentation snippet '+name+' #'+(i+1),t=>{

@@ -6,7 +6,7 @@ priv fn warning(span: Span, code: str, message: str, hint: str) -> Problem {
     move issue
 }
 
-fn lints(tree: Tree, c: Checker, mut out: Output) {
+fn lints(tree: Tree, c: Checker, input: Input, mut out: Output) {
     let reads: Vec<u64> = Vec.filled(tree.nodes.len(), 0)
     let writes: Vec<u64> = Vec.filled(tree.nodes.len(), 0)
     for id in 1..tree.nodes.len() {
@@ -31,7 +31,7 @@ fn lints(tree: Tree, c: Checker, mut out: Output) {
     }
     for id in 1..tree.nodes.len() {
         let n = tree.nodes[id]
-        if n.span.file != 0 { continue }
+        if !input.local(tree.modules[n.span.file]) { continue }
         if (n.tag == "let" || n.tag == "var" || n.tag == "param" || (n.tag == "try" && !n.text.is_empty()) || n.tag == "for") &&
            reads[id] == 0 && !n.text.starts_with("_") {
             out.diagnostics.push(warning(n.site, "W001", "Unused binding '${n.text}'", "Remove it or prefix the name with _ to document intentional disuse."))
@@ -40,7 +40,7 @@ fn lints(tree: Tree, c: Checker, mut out: Output) {
             let end = n.span.start
             end.column += 3
             end.offset += 3
-            let span = Span { file: 0, start: n.span.start, end }
+            let span = Span { file: n.span.file, start: n.span.start, end }
             let issue = warning(span, "W002", "'${n.text}' is never reassigned", "Use let for an immutable binding.")
             issue.fix = .Some(Edit { span, text: "let" })
             out.diagnostics.push(move issue)

@@ -10,11 +10,14 @@ brin doc brook --public
 brin check sample --json
 brin lint sample --json
 brin test sample --json
+brin verify sample --json
 brin fmt sample/main.brin --check
 brin run sample
 ```
 
 The generator creates an ordinary project with `brin.json` and `main.brin`. Without `--api` it creates a CLI application and a test. A directory resolves to the manifest's sibling entry, default `main.brin`. Pass a specific module to test or format that module. A successful command exits 0. Check failures, failing tests, nonempty lint reports and a formatting mismatch in check mode exit 1. CLI setup and argument errors exit 2. A runtime may propagate its program's exit status.
+
+Use `brin verify FILE --json` for one graph-wide check in a **trusted** project. One compiler request checks the graph, formats local sources in memory, lints them and emits a combined test artifact. The runner executes in a temporary directory with an ephemeral loopback port, a 30-second time limit and 2 MiB of captured output. The result identifies each tested module, every warning, files needing formatting and the exact revision. Any warning, formatting mismatch, test failure or empty test suite makes verification fail. Type errors prevent test execution. `brin test FILE --all` and `brin lint FILE --all` target local, reachable modules in the entry directory. Unrelated files, built-ins and vendored packages are excluded. A normal `brin test` inherits your local shell environment.
 
 ### Discover before generating
 
@@ -104,7 +107,7 @@ The tool speaks newline-delimited JSON-RPC over stdio. `initialize` negotiates a
 | --- | --- |
 | Read and preview | `brin_doc`, `brin_grammar`, `brin_check`, `brin_lint`, `brin_ast`, `brin_fmt`, `brin_fix`, `brin_edit`, `brin_rename` |
 | `--write` | `brin_new` and edits with `apply: true` |
-| `--allow-run` | `brin_test` for trusted source |
+| `--allow-run` | `brin_test` and `brin_verify` for trusted source |
 
 Use one server root per project. Paths are confined to that root, including real-path checks for symlinks. Test execution runs the checked artifact in a temporary directory under the configured root. It receives only a loopback host and an ephemeral port setting. Its process is killed after 30 seconds. The compiler does not sandbox application code. For untrusted projects, leave runs and writes disabled and isolate the environment.
 

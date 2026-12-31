@@ -1,0 +1,18 @@
+fn run(limit: Int) -> Int {
+  var total = 0
+  var i = 0
+  while i < limit {
+    let units = i % 101
+    if units >= 80 {
+      total += units * 7
+    } else {
+      total += units * 3
+    }
+    i += 1
+  }
+  total
+}
+
+fn main() {
+  print(show(run(10000000)))
+}

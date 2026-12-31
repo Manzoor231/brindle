@@ -16,7 +16,15 @@ fn symbol_at(tree: Tree, c: Checker, id: u64) -> u64 fails { Problem } {
     0
 }
 
-fn check_effects(n: Node, context: Context, mode: Mode, is_async: bool, throws: bool) fails { Problem } {
+@derive(Copy)
+struct Effects {
+    is_async: bool
+    throws: bool
+}
+
+fn check_effects(n: Node, context: Context, mode: Mode, effects: Effects) fails { Problem } {
+    let is_async = effects.is_async
+    let throws = effects.throws
     let span = n.span
     if mode.awaited != is_async {
         if is_async && context.is_async {
@@ -158,7 +166,11 @@ fn call_type(tree: Tree, mut c: Checker, id: u64, expected: str, mode: Mode) -> 
     if !constructor && !callable(head) {
         fail problem(name.span, "T006", "Cannot call $sig", "Call a function or construct a named record.")
     }
-    check_effects(n, c.context, mode, head == "Async" || head == "Job", head == "Throws" || head == "Job")?
+    let effects = Effects {
+        is_async: head == "Async" || head == "Job",
+        throws: head == "Throws" || head == "Job"
+    }
+    check_effects(n, c.context, mode, effects)?
     let vars = tree.variables(decl)
     let generics = tree.params(decl, "generic")
     let subs: Map<str, str> = Map.new()

@@ -169,7 +169,7 @@ fn live_functions(tree: Tree, c: Checker, input: Input) -> Vec<bool> {
     let pending: Vec<u64> = []
     if input.tests {
         for root in tree.roots {
-            if tree.nodes[root].text != input.entry { continue }
+            if !input.local(tree.nodes[root].text) { continue }
             for id in tree.nodes[root].kids {
                 if tree.nodes[id].tag == "test" { pending.push(id) }
             }
@@ -207,8 +207,12 @@ fn emit_program(tree: Tree, c: Checker, input: Input) -> str {
                     code.push(emit_block(tree, c, n.kids[n.kids.len() - 1]))
                     code.push("\n")
                 }
-            } else if n.tag == "test" && input.tests && tree.modules[n.span.file] == input.entry {
-                let label = quoted(n.text)
+            } else if n.tag == "test" && input.tests && input.local(tree.modules[n.span.file]) {
+                let label = if input.local_modules.is_empty() {
+                    quoted(n.text)
+                } else {
+                    quoted("${tree.modules[n.span.file]} / ${n.text}")
+                }
                 tests.push("[$label,async()=>${emit_block(tree, c, n.kids[0])}]")
             }
         }

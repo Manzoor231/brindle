@@ -28,8 +28,12 @@ fn compile(input: Input) -> Output {
         }
         out.diagnostics = std.mem.take(mut checker.diagnostics)
     }
-    if out.diagnostics.is_empty() && input.action == "fmt" {
+    if out.diagnostics.is_empty() && (input.action == "fmt" || input.action == "verify") {
         for file in 0..input.sources.len() {
+            if input.action == "verify" && !input.local(tree.modules[file]) {
+                out.formatted.push(input.sources[file].source.clone())
+                continue
+            }
             let text = format_source(tree, input.sources[file], file) catch {
                 err => { out.diagnostics.push(err.clone()); "" }
             }
@@ -37,8 +41,8 @@ fn compile(input: Input) -> Output {
         }
     }
     out.ok = out.diagnostics.is_empty()
-    if out.ok && input.action == "lint" { lints(tree, checker, mut out) }
-    if out.ok && input.action == "emit" { out.code = emit_program(tree, checker, input) }
+    if out.ok && (input.action == "lint" || input.action == "verify") { lints(tree, checker, input, mut out) }
+    if out.ok && (input.action == "emit" || input.action == "verify") { out.code = emit_program(tree, checker, input) }
     if out.ok && input.action == "native" {
         out.code = emit_native(tree, checker, input) catch {
             err => { out.ok = false; out.diagnostics.push(err.clone()); "" }

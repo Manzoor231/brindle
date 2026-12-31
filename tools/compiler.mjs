@@ -133,7 +133,9 @@ export function sourcesFor(file, { overlay = new Map(), only = false } = {}) {
 
 export function analyze(file, action = 'check', options = {}) {
   const input = sourcesFor(file, options)
-  const output = compiler({ ...input, action, tests: !!options.tests })
+  const dir=dirname(input.sources[0].path)
+  const local_modules = options.all ? input.sources.filter(f=>!f.trusted && dirname(f.path)===dir).map(f=>f.name) : []
+  const output = compiler({ ...input, action, tests: !!options.tests, local_modules })
   output.revision = digest(JSON.stringify(input.sources.map(f => [f.name, f.source])))
   return { input, output }
 }

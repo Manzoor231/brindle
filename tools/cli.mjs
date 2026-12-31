@@ -26,7 +26,8 @@ const help = [
   '  brin check|build|run FILE --target native [--dev] [-o program]',
   '  brin run FILE -- ARGS...',
   '  brin debug FILE [--inspect]',
-  '  brin test FILE [--json]'
+  '  brin test FILE [--all] [--json]',
+  '  brin verify FILE [--json]'
 ].join('\n')
 
 export function parseArgs(args) {
@@ -36,7 +37,7 @@ export function parseArgs(args) {
   for (let i = 0; i < args.length; i++) {
     const x = args[i]
     if (x === '--') { rest = args.slice(i + 1); break }
-    if (['--json','--allow-run','--api','--inspect','--write','--check','--apply','--public','--no-map','--typed','--dev'].includes(x)) flags[x.slice(2)] = true
+    if (['--json','--allow-run','--api','--inspect','--write','--check','--apply','--public','--no-map','--typed','--dev','--all'].includes(x)) flags[x.slice(2)] = true
     else if (['-o','--signature','--out','--node','--replace','--revision','--name','--root','--symbol','--target'].includes(x)) {
       if (i + 1 === args.length) throw Error('Missing value for ' + x)
       flags[x === '-o' ? 'out' : x.slice(2)] = args[++i]
@@ -134,8 +135,22 @@ export async function main(argv) {
     else process.stdout.write(result.source)
     return !result.ok || flags.check && result.changed ? 1 : 0
   }
+  if (cmd === 'verify') {
+    const {checkProject} = await import('./checks.mjs')
+    const result=checkProject(findEntry(path),{verify:true})
+    if (flags.json) console.log(JSON.stringify(result))
+    else {
+      if (result.diagnostics.length) report(result)
+      for (const file of result.formatting?.changed ?? []) console.error('Needs formatting ' + file)
+      if (result.tests) {
+        for (const t of result.tests.results) if (!t.ok) console.error(t.name + ' ' + t.message)
+        console.log(result.tests.passed + '/' + result.tests.total + ' tests passed')
+      }
+    }
+    return result.ok ? 0 : 1
+  }
   if (cmd === 'lint') {
-    const {output} = analyze(findEntry(path),'lint')
+    const {output} = analyze(findEntry(path),'lint',{all:flags.all})
     report(output,flags.json)
     return output.ok && !output.diagnostics.length ? 0 : 1
   }
@@ -151,7 +166,7 @@ export async function main(argv) {
   if (positional.length > 1) throw Error('Use -- before program arguments')
   const entry = findEntry(path)
   const action = target!=='node' ? 'native' : cmd === 'check' || cmd === 'ast' ? cmd : 'emit'
-  const { input, output } = analyze(entry, action, { tests: cmd === 'test' })
+  const { input, output } = analyze(entry, action, { tests: cmd === 'test', all:flags.all })
   if (cmd === 'ast') {
     console.log(JSON.stringify(output))
     return output.ok ? 0 : 1

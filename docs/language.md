@@ -164,7 +164,7 @@ A concurrent group accepts 1 through 64 direct async calls with one common resul
 
 `use notes` imports a sibling `notes.brin`, locked local dependency or standard module. Access exported items with `notes.create`. The prelude is implicit. Names are collected before function bodies are checked, so same-project references can be mutually recursive. Bundled module names are reserved by the resolver. There are no wildcard exports, module initializer statements or build scripts.
 
-A runnable entry must have a non-generic, zero-parameter `main` returning `Unit`. It may be async or fallible. Libraries can be checked without an entry. Tests are named blocks with implicit async and failure support. `brin test FILE` runs tests declared in that file and fails on zero tests. Run dependency tests explicitly. The harness stops each failing test independently and emits a JSON summary.
+A runnable entry must have a non-generic, zero-parameter `main` returning `Unit`. It may be async or fallible. Libraries can be checked without an entry. Tests are named blocks with implicit async and failure support. `brin test FILE` runs tests declared in that file and fails on zero tests. Use `--all` to include imported sibling tests. Run vendored or library tests explicitly. The harness stops each failing test independently and emits a JSON summary.
 
 ## Resource limits and portability
 

@@ -119,7 +119,8 @@ priv fn native_call(tree: Tree, c: Checker, id: u64) -> str fails { Problem } {
     "$name($values)"
 }
 
-priv fn native_op(ty: str, a: str, op: str, b: str) -> str {
+priv fn native_op(result: Fact, a: str, op: str, b: str) -> str {
+    let ty = result.ty.clone()
     if ty == "Int" {
         let name = match op {
             "+" => "add"
@@ -164,7 +165,7 @@ priv fn native_expr(tree: Tree, c: Checker, id: u64) -> str fails { Problem } {
             }
             let a = native_expr(tree, c, k[0])?
             let b = native_expr(tree, c, k[1])?
-            native_op(f.ty, a, n.text, b)
+            native_op(f, a, n.text, b)
         }
         "unary" => "(${n.text}(${native_expr(tree, c, k[0])?}))"
         "call" => native_call(tree, c, id)?
@@ -196,7 +197,7 @@ priv fn native_stmt(tree: Tree, c: Checker, id: u64) -> str fails { Problem } {
             let dst = "v${f.target}"
             let value = native_expr(tree, c, k[0])?
             if n.operator == "=" { return "$dst = $value" }
-            "$dst = ${native_op(f.ty, dst, n.operator[0..1], value)}"
+            "$dst = ${native_op(f, dst, n.operator[0..1], value)}"
         }
         "expr" => native_expr(tree, c, k[0])?
         "return" | "tail" => if k.is_empty() { "return" } else { "return ${native_expr(tree, c, k[0])?}" }

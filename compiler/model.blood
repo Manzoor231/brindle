@@ -14,6 +14,11 @@ struct Input {
     entry: str
     sources: Vec<Source>
     tests: bool = false
+    local_modules: Vec<str> = []
+}
+
+fn Input.local(input: Input, name: str) -> bool {
+    input.entry == name || input.local_modules.contains(name)
 }
 
 // Offsets are UTF-8 bytes. Rows and UTF-16 columns are one-based.
