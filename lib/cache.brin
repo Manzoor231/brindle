@@ -1,7 +1,10 @@
 // Process-local, bounded TTL cache. Keys are ordered by last access.
 type Item[T] { value: T, expires: Int }
+
+// A process-local, bounded least-recently-used cache with an expiry time per entry.
 pub type Cache[T] { items: Table[Item[T]], limit: Int, ttl: Int, epoch: Table[Int] }
 
+// Create a cache with 1 to 100000 entries and a TTL of 1 to 86400000 milliseconds.
 pub fn create[T](limit: Int, ttl_ms: Int) -> Cache[T]! {
   if limit < 1 || limit > 100000 || ttl_ms < 1 || ttl_ms > 86400000 {
     fail Error(code: "config", message: "Check cache capacity and TTL")
@@ -11,12 +14,14 @@ pub fn create[T](limit: Int, ttl_ms: Int) -> Cache[T]! {
   return Cache(items: table[Item[T]](), limit: limit, ttl: ttl_ms, epoch: epoch)
 }
 
+// Forget a key and prevent older in-flight loads from repopulating the cache.
 pub fn invalidate[T](cache: Cache[T], key: Text) {
   remove(cache.items, key)
   let current = get_or(cache.epoch, "version", 0)
   put(cache.epoch, "version", current + 1)
 }
 
+// Insert or replace a value and evict the least recently used entry when full.
 pub fn store[T](cache: Cache[T], key: Text, value: T)! {
   invalidate(cache, key)
   if count(cache.items) >= cache.limit {
@@ -25,6 +30,7 @@ pub fn store[T](cache: Cache[T], key: Text, value: T)! {
   put(cache.items, key, Item(value: value, expires: now_ms() + cache.ttl))
 }
 
+// Return a live cached value and refresh recency. Missing or expired entries fail.
 pub fn get[T](cache: Cache[T], key: Text) -> T! {
   let item = lookup(cache.items, key)?
   remove(cache.items, key)
@@ -35,6 +41,7 @@ pub fn get[T](cache: Cache[T], key: Text) -> T! {
   return item.value
 }
 
+// Load on a miss and cache the result only if the cache has not changed while waiting.
 pub async fn fetch[T](cache: Cache[T], key: Text, load: Job[T]) -> T! {
   try {
     return get(cache, key)?

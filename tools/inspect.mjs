@@ -39,7 +39,8 @@ export function api(input, output, { all=false, entryOnly=false }={}) {
           const p = output.nodes[child]
           return { name:p.text, kind:p.tag, type:sourceOf(file,p).split(':').slice(1).join(':').trim() || null }
         })
-      entries.push({name:n.text,kind:n.tag,node:id,signature:signature(input,output,id),description:comment.join('\n'),
+      const result = n.tag === 'fn' ? (n.kids.at(-2) ? sourceOf(file,output.nodes[n.kids.at(-2)]) : 'Unit') : null
+      entries.push({name:n.text,kind:n.tag,node:id,result,signature:signature(input,output,id),description:comment.join('\n'),
         exported:n.exposed, async:n.is_async, throws:n.throws, params, span:n.site})
     }
     modules.push({name:file.name,path:file.path,entries})
@@ -54,7 +55,13 @@ export function inspectFile(file) {
 
 export function publicDocs(file, options={}) {
   const {input,output} = analyze(file,'ast')
-  return api(input,output,options)
+  const doc = api(input,output,options)
+  if (options.symbol !== undefined) {
+    if (!identifier(options.symbol)) throw Error('Expected a symbol name')
+    for (const m of doc.modules) m.entries = m.entries.filter(e=>e.name === options.symbol)
+    if (doc.ok && !doc.modules.some(m=>m.entries.length)) throw Error('Unknown symbol ' + options.symbol)
+  }
+  return doc
 }
 
 export function textEdit(source, edits) {

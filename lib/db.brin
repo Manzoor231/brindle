@@ -1,10 +1,14 @@
 // One worker per SQLite connection. Borrowers queue on a bounded channel.
 use io
 
+// A fixed number of worker-backed SQLite connections shared through a bounded channel.
 pub type Pool { idle: Channel[Connection], width: Int, state: Table[Bool] }
+
+// One numbered, immutable SQL step. Versions begin at 1.
 pub type Migration { version: Int, sql: Text }
 type Applied { version: Int, checksum: Text }
 
+// Open 1 to 8 connections. An in-memory database requires width 1.
 pub async fn open(name: Text, width: Int) -> Pool! {
   if width < 1 || width > 8 || (name == ":memory:" && width != 1) {
     fail Error(code: "config", message: "Pool size must be 1..8, or 1 for memory")
@@ -28,6 +32,7 @@ pub async fn open(name: Text, width: Int) -> Pool! {
   return Pool(idle: idle, width: width, state: table[Bool]())
 }
 
+// Stop new work, wait for leases and close the pool. Repeated calls are harmless.
 pub async fn shutdown(pool: Pool)! {
   if has(pool.state, "closed") {
     return
@@ -58,6 +63,7 @@ async fn borrow[T](pool: Pool, action: Job[Connection, T]) -> T! {
   }
 }
 
+// Run a parameterized SQL statement and return its affected row count.
 pub async fn execute(pool: Pool, sql: Text, params: List[Text]) -> Int! {
   let run = async fn(conn: Connection) -> Int! {
     return await io.sql_run(conn, sql, params)?
@@ -65,6 +71,7 @@ pub async fn execute(pool: Pool, sql: Text, params: List[Text]) -> Int! {
   return await borrow(pool, run)?
 }
 
+// Execute a query and validate all returned rows against T.
 pub async fn rows[T: Json](pool: Pool, sql: Text, params: List[Text]) -> List[T]! {
   let run = async fn(conn: Connection) -> List[T]! {
     let data = await io.sql_rows(conn, sql, params)?
@@ -73,6 +80,7 @@ pub async fn rows[T: Json](pool: Pool, sql: Text, params: List[Text]) -> List[T]
   return await borrow(pool, run)?
 }
 
+// Validate exactly one result row. No rows fail with missing.
 pub async fn one[T: Json](pool: Pool, sql: Text, params: List[Text]) -> T! {
   let records = await rows[T](pool, sql, params)?
   if size(records) == 0 {
@@ -84,6 +92,7 @@ pub async fn one[T: Json](pool: Pool, sql: Text, params: List[Text]) -> T! {
   return at(records, 0)?
 }
 
+// Run an async action on a leased connection. Commit on success and attempt rollback on failure.
 pub async fn transaction[T](pool: Pool, action: Job[Connection, T]) -> T! {
   let run = async fn(conn: Connection) -> T! {
     await io.sql_script(conn, "BEGIN IMMEDIATE")?

@@ -1,0 +1,280 @@
+{
+  "version": 1,
+  "ok": true,
+  "revision": "4f8307effcaa732a717fb32083c5e6ad71ff0f9734edc18e693b8ac17ed99051",
+  "modules": [
+    {
+      "name": "cache",
+      "path": "lib/cache.brin",
+      "entries": [
+        {
+          "name": "Cache",
+          "kind": "type",
+          "node": 19,
+          "result": null,
+          "signature": "pub type Cache[T] { items: Table[Item[T]], limit: Int, ttl: Int, epoch: Table[Int] }",
+          "description": "A process-local, bounded least-recently-used cache with an expiry time per entry.",
+          "exported": true,
+          "async": false,
+          "throws": false,
+          "params": [
+            {
+              "name": "T",
+              "kind": "generic",
+              "type": null
+            },
+            {
+              "name": "items",
+              "kind": "field",
+              "type": "Table[Item[T]]"
+            },
+            {
+              "name": "limit",
+              "kind": "field",
+              "type": "Int"
+            },
+            {
+              "name": "ttl",
+              "kind": "field",
+              "type": "Int"
+            },
+            {
+              "name": "epoch",
+              "kind": "field",
+              "type": "Table[Int]"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 205,
+              "line": 5,
+              "column": 10
+            },
+            "end": {
+              "offset": 210,
+              "line": 5,
+              "column": 15
+            }
+          }
+        },
+        {
+          "name": "create",
+          "kind": "fn",
+          "node": 76,
+          "result": "Cache[T]",
+          "signature": "pub fn create[T](limit: Int, ttl_ms: Int) -> Cache[T]!",
+          "description": "Create a cache with 1 to 100000 entries and a TTL of 1 to 86400000 milliseconds.",
+          "exported": true,
+          "async": false,
+          "throws": true,
+          "params": [
+            {
+              "name": "T",
+              "kind": "generic",
+              "type": null
+            },
+            {
+              "name": "limit",
+              "kind": "param",
+              "type": "Int"
+            },
+            {
+              "name": "ttl_ms",
+              "kind": "param",
+              "type": "Int"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 373,
+              "line": 8,
+              "column": 8
+            },
+            "end": {
+              "offset": 379,
+              "line": 8,
+              "column": 14
+            }
+          }
+        },
+        {
+          "name": "invalidate",
+          "kind": "fn",
+          "node": 106,
+          "result": "Unit",
+          "signature": "pub fn invalidate[T](cache: Cache[T], key: Text)",
+          "description": "Forget a key and prevent older in-flight loads from repopulating the cache.",
+          "exported": true,
+          "async": false,
+          "throws": false,
+          "params": [
+            {
+              "name": "T",
+              "kind": "generic",
+              "type": null
+            },
+            {
+              "name": "cache",
+              "kind": "param",
+              "type": "Cache[T]"
+            },
+            {
+              "name": "key",
+              "kind": "param",
+              "type": "Text"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 793,
+              "line": 18,
+              "column": 8
+            },
+            "end": {
+              "offset": 803,
+              "line": 18,
+              "column": 18
+            }
+          }
+        },
+        {
+          "name": "store",
+          "kind": "fn",
+          "node": 159,
+          "result": "Unit",
+          "signature": "pub fn store[T](cache: Cache[T], key: Text, value: T)!",
+          "description": "Insert or replace a value and evict the least recently used entry when full.",
+          "exported": true,
+          "async": false,
+          "throws": true,
+          "params": [
+            {
+              "name": "T",
+              "kind": "generic",
+              "type": null
+            },
+            {
+              "name": "cache",
+              "kind": "param",
+              "type": "Cache[T]"
+            },
+            {
+              "name": "key",
+              "kind": "param",
+              "type": "Text"
+            },
+            {
+              "name": "value",
+              "kind": "param",
+              "type": "T"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 1047,
+              "line": 25,
+              "column": 8
+            },
+            "end": {
+              "offset": 1052,
+              "line": 25,
+              "column": 13
+            }
+          }
+        },
+        {
+          "name": "get",
+          "kind": "fn",
+          "node": 205,
+          "result": "T",
+          "signature": "pub fn get[T](cache: Cache[T], key: Text) -> T!",
+          "description": "Return a live cached value and refresh recency. Missing or expired entries fail.",
+          "exported": true,
+          "async": false,
+          "throws": true,
+          "params": [
+            {
+              "name": "T",
+              "kind": "generic",
+              "type": null
+            },
+            {
+              "name": "cache",
+              "kind": "param",
+              "type": "Cache[T]"
+            },
+            {
+              "name": "key",
+              "kind": "param",
+              "type": "Text"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 1387,
+              "line": 34,
+              "column": 8
+            },
+            "end": {
+              "offset": 1390,
+              "line": 34,
+              "column": 11
+            }
+          }
+        },
+        {
+          "name": "fetch",
+          "kind": "fn",
+          "node": 265,
+          "result": "T",
+          "signature": "pub async fn fetch[T](cache: Cache[T], key: Text, load: Job[T]) -> T!",
+          "description": "Load on a miss and cache the result only if the cache has not changed while waiting.",
+          "exported": true,
+          "async": true,
+          "throws": true,
+          "params": [
+            {
+              "name": "T",
+              "kind": "generic",
+              "type": null
+            },
+            {
+              "name": "cache",
+              "kind": "param",
+              "type": "Cache[T]"
+            },
+            {
+              "name": "key",
+              "kind": "param",
+              "type": "Text"
+            },
+            {
+              "name": "load",
+              "kind": "param",
+              "type": "Job[T]"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 1750,
+              "line": 45,
+              "column": 14
+            },
+            "end": {
+              "offset": 1755,
+              "line": 45,
+              "column": 19
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "diagnostics": []
+}

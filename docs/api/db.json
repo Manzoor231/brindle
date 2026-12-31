@@ -1,0 +1,368 @@
+{
+  "version": 1,
+  "ok": true,
+  "revision": "cb2a765c5c41228d291e2abde9e73cecd018c821feed7dc5612954e5898f9737",
+  "modules": [
+    {
+      "name": "db",
+      "path": "lib/db.brin",
+      "entries": [
+        {
+          "name": "Pool",
+          "kind": "type",
+          "node": 10,
+          "result": null,
+          "signature": "pub type Pool { idle: Channel[Connection], width: Int, state: Table[Bool] }",
+          "description": "A fixed number of worker-backed SQLite connections shared through a bounded channel.",
+          "exported": true,
+          "async": false,
+          "throws": false,
+          "params": [
+            {
+              "name": "idle",
+              "kind": "field",
+              "type": "Channel[Connection]"
+            },
+            {
+              "name": "width",
+              "kind": "field",
+              "type": "Int"
+            },
+            {
+              "name": "state",
+              "kind": "field",
+              "type": "Table[Bool]"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 180,
+              "line": 5,
+              "column": 10
+            },
+            "end": {
+              "offset": 184,
+              "line": 5,
+              "column": 14
+            }
+          }
+        },
+        {
+          "name": "Migration",
+          "kind": "type",
+          "node": 15,
+          "result": null,
+          "signature": "pub type Migration { version: Int, sql: Text }",
+          "description": "One numbered, immutable SQL step. Versions begin at 1.",
+          "exported": true,
+          "async": false,
+          "throws": false,
+          "params": [
+            {
+              "name": "version",
+              "kind": "field",
+              "type": "Int"
+            },
+            {
+              "name": "sql",
+              "kind": "field",
+              "type": "Text"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 315,
+              "line": 8,
+              "column": 10
+            },
+            "end": {
+              "offset": 324,
+              "line": 8,
+              "column": 19
+            }
+          }
+        },
+        {
+          "name": "open",
+          "kind": "fn",
+          "node": 123,
+          "result": "Pool",
+          "signature": "pub async fn open(name: Text, width: Int) -> Pool!",
+          "description": "Open 1 to 8 connections. An in-memory database requires width 1.",
+          "exported": true,
+          "async": true,
+          "throws": true,
+          "params": [
+            {
+              "name": "name",
+              "kind": "param",
+              "type": "Text"
+            },
+            {
+              "name": "width",
+              "kind": "param",
+              "type": "Int"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 481,
+              "line": 12,
+              "column": 14
+            },
+            "end": {
+              "offset": 485,
+              "line": 12,
+              "column": 18
+            }
+          }
+        },
+        {
+          "name": "shutdown",
+          "kind": "fn",
+          "node": 173,
+          "result": "Unit",
+          "signature": "pub async fn shutdown(pool: Pool)!",
+          "description": "Stop new work, wait for leases and close the pool. Repeated calls are harmless.",
+          "exported": true,
+          "async": true,
+          "throws": true,
+          "params": [
+            {
+              "name": "pool",
+              "kind": "param",
+              "type": "Pool"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 1180,
+              "line": 36,
+              "column": 14
+            },
+            "end": {
+              "offset": 1188,
+              "line": 36,
+              "column": 22
+            }
+          }
+        },
+        {
+          "name": "execute",
+          "kind": "fn",
+          "node": 262,
+          "result": "Int",
+          "signature": "pub async fn execute(pool: Pool, sql: Text, params: List[Text]) -> Int!",
+          "description": "Run a parameterized SQL statement and return its affected row count.",
+          "exported": true,
+          "async": true,
+          "throws": true,
+          "params": [
+            {
+              "name": "pool",
+              "kind": "param",
+              "type": "Pool"
+            },
+            {
+              "name": "sql",
+              "kind": "param",
+              "type": "Text"
+            },
+            {
+              "name": "params",
+              "kind": "param",
+              "type": "List[Text]"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 1858,
+              "line": 67,
+              "column": 14
+            },
+            "end": {
+              "offset": 1865,
+              "line": 67,
+              "column": 21
+            }
+          }
+        },
+        {
+          "name": "rows",
+          "kind": "fn",
+          "node": 304,
+          "result": "List[T]",
+          "signature": "pub async fn rows[T: Json](pool: Pool, sql: Text, params: List[Text]) -> List[T]!",
+          "description": "Execute a query and validate all returned rows against T.",
+          "exported": true,
+          "async": true,
+          "throws": true,
+          "params": [
+            {
+              "name": "T",
+              "kind": "generic",
+              "type": "Json"
+            },
+            {
+              "name": "pool",
+              "kind": "param",
+              "type": "Pool"
+            },
+            {
+              "name": "sql",
+              "kind": "param",
+              "type": "Text"
+            },
+            {
+              "name": "params",
+              "kind": "param",
+              "type": "List[Text]"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 2131,
+              "line": 75,
+              "column": 14
+            },
+            "end": {
+              "offset": 2135,
+              "line": 75,
+              "column": 18
+            }
+          }
+        },
+        {
+          "name": "one",
+          "kind": "fn",
+          "node": 358,
+          "result": "T",
+          "signature": "pub async fn one[T: Json](pool: Pool, sql: Text, params: List[Text]) -> T!",
+          "description": "Validate exactly one result row. No rows fail with missing.",
+          "exported": true,
+          "async": true,
+          "throws": true,
+          "params": [
+            {
+              "name": "T",
+              "kind": "generic",
+              "type": "Json"
+            },
+            {
+              "name": "pool",
+              "kind": "param",
+              "type": "Pool"
+            },
+            {
+              "name": "sql",
+              "kind": "param",
+              "type": "Text"
+            },
+            {
+              "name": "params",
+              "kind": "param",
+              "type": "List[Text]"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 2459,
+              "line": 84,
+              "column": 14
+            },
+            "end": {
+              "offset": 2462,
+              "line": 84,
+              "column": 17
+            }
+          }
+        },
+        {
+          "name": "transaction",
+          "kind": "fn",
+          "node": 424,
+          "result": "T",
+          "signature": "pub async fn transaction[T](pool: Pool, action: Job[Connection, T]) -> T!",
+          "description": "Run an async action on a leased connection. Commit on success and attempt rollback on failure.",
+          "exported": true,
+          "async": true,
+          "throws": true,
+          "params": [
+            {
+              "name": "T",
+              "kind": "generic",
+              "type": null
+            },
+            {
+              "name": "pool",
+              "kind": "param",
+              "type": "Pool"
+            },
+            {
+              "name": "action",
+              "kind": "param",
+              "type": "Job[Connection, T]"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 2900,
+              "line": 96,
+              "column": 14
+            },
+            "end": {
+              "offset": 2911,
+              "line": 96,
+              "column": 25
+            }
+          }
+        },
+        {
+          "name": "migrate",
+          "kind": "fn",
+          "node": 578,
+          "result": "Unit",
+          "signature": "pub async fn migrate(pool: Pool, history: List[Migration])!",
+          "description": "The caller provides the entire history. Every migration is applied once\nand earlier versions must retain their original SQL byte for byte.",
+          "exported": true,
+          "async": true,
+          "throws": true,
+          "params": [
+            {
+              "name": "pool",
+              "kind": "param",
+              "type": "Pool"
+            },
+            {
+              "name": "history",
+              "kind": "param",
+              "type": "List[Migration]"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 3519,
+              "line": 116,
+              "column": 14
+            },
+            "end": {
+              "offset": 3526,
+              "line": 116,
+              "column": 21
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "diagnostics": []
+}

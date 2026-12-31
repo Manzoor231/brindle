@@ -1,44 +1,119 @@
 // Implicit prelude. Handles and tables cannot be decoded from JSON.
+// A recoverable failure. Match on code and reserve message for human context.
 pub type Error { code: Text, message: Text }
 
+// Write one UTF-8 line to standard output.
 pub native fn print(value: Text)
+
+// Serialize a value that satisfies Json to compact JSON text.
 pub native fn encode[T: Json](value: T) -> Text
+
+// Validate JSON against T. Reject extra, duplicate or missing fields and invalid literals.
 pub native fn decode[T: Json](source: Text) -> T!
+
+// Generate a compact JSON Schema for T, suitable for OpenAPI 3.1.
 pub native fn schema[T: Json]() -> Text
+
+// Format a safe integer as decimal text.
 pub native fn show(n: Int) -> Text
+
+// Parse decimal text without spaces, leading plus or leading zeroes. Fail on overflow.
 pub native fn parse_int(s: Text) -> Int!
+
+// Count Unicode code points, including combining marks separately.
 pub native fn length(s: Text) -> Int
+
+// Count the UTF-8 bytes in a string.
 pub native fn bytes(s: Text) -> Int
+
+// Remove whitespace at both ends.
 pub native fn trim(s: Text) -> Text
+
+// Apply Unicode default lowercase conversion.
 pub native fn lower(s: Text) -> Text
+
+// Apply Unicode default uppercase conversion.
 pub native fn upper(s: Text) -> Text
+
+// Test for an exact prefix.
 pub native fn starts(s: Text, prefix: Text) -> Bool
+
+// Test for an exact suffix.
 pub native fn ends(s: Text, suffix: Text) -> Bool
+
+// Test for a literal substring.
 pub native fn contains(s: Text, part: Text) -> Bool
+
+// Split at an exact separator. An empty separator yields Unicode code points.
 pub native fn split(s: Text, separator: Text) -> List[Text]
+
+// Insert a separator between consecutive parts.
 pub native fn join(parts: List[Text], separator: Text) -> Text
+
+// Read a half-open range of code points. Fail on invalid bounds.
 pub native fn slice(s: Text, start: Int, end: Int) -> Text!
+
+// Return the number of list elements.
 pub native fn size[T](xs: List[T]) -> Int
+
+// Read the element at a zero-based index or fail with range.
 pub native fn at[T](xs: List[T], index: Int) -> T!
+
+// Return a fresh list with one additional item. Use builder for large loops.
 pub native fn append[T](xs: List[T], value: T) -> List[T]
+
+// Return all items in xs followed by all items in ys.
 pub native fn concat[T](xs: List[T], ys: List[T]) -> List[T]
+
+// Create a mutable buffer to accumulate values before producing a list.
 pub native fn builder[T]() -> Builder[T]
+
+// Append to a shared buffer. Existing snapshots stay unchanged.
 pub native fn push[T](items: Builder[T], value: T)
+
+// Copy the current sequence of elements to an immutable list.
 pub native fn snapshot[T](items: Builder[T]) -> List[T]
+
+// Create a mutable insertion-ordered map with Text keys.
 pub native fn table[T]() -> Table[T]
+
+// Set or replace a value in place. Replacement preserves its position.
 pub native fn put[T](items: Table[T], key: Text, value: T)
+
+// Delete an entry if present.
 pub native fn remove[T](items: Table[T], key: Text)
+
+// Test for a key without raising a failure.
 pub native fn has[T](items: Table[T], key: Text) -> Bool
+
+// Return the stored value or fail with missing.
 pub native fn lookup[T](items: Table[T], key: Text) -> T!
+
+// Copy the current keys in insertion order.
 pub native fn keys[T](items: Table[T]) -> List[Text]
+
+// Count the entries in a table.
 pub native fn count[T](items: Table[T]) -> Int
+
+// Read milliseconds since the Unix epoch from the system clock.
 pub native fn now_ms() -> Int
+
+// Suspend this task for a delay of 0 to 2147483647 milliseconds.
 pub native async fn sleep(ms: Int)!
+
+// Create a bounded FIFO with a capacity of 1 to 65536 messages.
 pub native fn channel[T](capacity: Int) -> Channel[T]!
+
+// Deliver one message. Wait for capacity if full and fail on closure.
 pub native async fn send[T](ch: Channel[T], value: T)!
+
+// Wait for a message. A closed and drained channel fails with closed.
 pub native async fn receive[T](ch: Channel[T]) -> T!
+
+// Close a channel, releasing blocked tasks and retaining committed messages.
 pub native fn close[T](ch: Channel[T])
 
+// Return a stored value if present, otherwise use the supplied fallback.
 pub fn get_or[T](items: Table[T], key: Text, fallback: T) -> T {
   if !has(items, key) {
     return fallback
@@ -50,6 +125,7 @@ pub fn get_or[T](items: Table[T], key: Text, fallback: T) -> T {
   }
 }
 
+// Transform each element in order with a synchronous infallible function.
 pub fn map[A, B](items: List[A], transform: Fn[A, B]) -> List[B] {
   let out = builder[B]()
   for item in items {
@@ -58,6 +134,7 @@ pub fn map[A, B](items: List[A], transform: Fn[A, B]) -> List[B] {
   return snapshot(out)
 }
 
+// Keep elements whose predicate returns true, preserving their order.
 pub fn filter[T](items: List[T], keep: Fn[T, Bool]) -> List[T] {
   let out = builder[T]()
   for item in items {
@@ -68,14 +145,29 @@ pub fn filter[T](items: List[T], keep: Fn[T, Bool]) -> List[T] {
   return snapshot(out)
 }
 
+// Return the smaller integer.
 pub fn min(a: Int, b: Int) -> Int {
-  if a < b { a } else { b }
+  if a < b {
+    a
+  } else {
+    b
+  }
 }
 
+// Return the larger integer.
 pub fn max(a: Int, b: Int) -> Int {
-  if a > b { a } else { b }
+  if a > b {
+    a
+  } else {
+    b
+  }
 }
 
+// Return the nonnegative magnitude of an integer.
 pub fn abs(x: Int) -> Int {
-  if x < 0 { -x } else { x }
+  if x < 0 {
+    -x
+  } else {
+    x
+  }
 }

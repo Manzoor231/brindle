@@ -1,0 +1,1334 @@
+{
+  "version": 1,
+  "ok": true,
+  "revision": "26c17611c7fb21d2d4e7a71647270397035ede90ee94e696ceeefa9d1a286285",
+  "modules": [
+    {
+      "name": "brook",
+      "path": "lib/brook.brin",
+      "entries": [
+        {
+          "name": "Request",
+          "kind": "type",
+          "node": 24,
+          "result": null,
+          "signature": "pub type Request { exchange: Exchange, method: Text, path: Text, pattern: Text, params: Table[Text], query: Table[Text], headers: Table[Text], state: Table[Text], id: Text }",
+          "description": "Per-request data. Use state for middleware and params for decoded path captures.",
+          "exported": true,
+          "async": false,
+          "throws": false,
+          "params": [
+            {
+              "name": "exchange",
+              "kind": "field",
+              "type": "Exchange"
+            },
+            {
+              "name": "method",
+              "kind": "field",
+              "type": "Text"
+            },
+            {
+              "name": "path",
+              "kind": "field",
+              "type": "Text"
+            },
+            {
+              "name": "pattern",
+              "kind": "field",
+              "type": "Text"
+            },
+            {
+              "name": "params",
+              "kind": "field",
+              "type": "Table[Text]"
+            },
+            {
+              "name": "query",
+              "kind": "field",
+              "type": "Table[Text]"
+            },
+            {
+              "name": "headers",
+              "kind": "field",
+              "type": "Table[Text]"
+            },
+            {
+              "name": "state",
+              "kind": "field",
+              "type": "Table[Text]"
+            },
+            {
+              "name": "id",
+              "kind": "field",
+              "type": "Text"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 177,
+              "line": 5,
+              "column": 10
+            },
+            "end": {
+              "offset": 184,
+              "line": 5,
+              "column": 17
+            }
+          }
+        },
+        {
+          "name": "Reply",
+          "kind": "type",
+          "node": 34,
+          "result": null,
+          "signature": "pub type Reply { status: Int, media: Text, body: Text, headers: Table[Text] }",
+          "description": "A buffered response with a status, media type, text body and mutable header table.",
+          "exported": true,
+          "async": false,
+          "throws": false,
+          "params": [
+            {
+              "name": "status",
+              "kind": "field",
+              "type": "Int"
+            },
+            {
+              "name": "media",
+              "kind": "field",
+              "type": "Text"
+            },
+            {
+              "name": "body",
+              "kind": "field",
+              "type": "Text"
+            },
+            {
+              "name": "headers",
+              "kind": "field",
+              "type": "Table[Text]"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 456,
+              "line": 18,
+              "column": 10
+            },
+            "end": {
+              "offset": 461,
+              "line": 18,
+              "column": 15
+            }
+          }
+        },
+        {
+          "name": "App",
+          "kind": "type",
+          "node": 78,
+          "result": null,
+          "signature": "pub type App { routes: Table[Route], dynamic: Table[Route], before_hooks: Table[Job[Request, Unit]], after_hooks: Table[Job[Request, Reply, Reply]], credentials: Table[Text], logging: Bool, roles: Table[Text] }",
+          "description": "Route table, hooks and credential configuration. Construct with app().",
+          "exported": true,
+          "async": false,
+          "throws": false,
+          "params": [
+            {
+              "name": "routes",
+              "kind": "field",
+              "type": "Table[Route]"
+            },
+            {
+              "name": "dynamic",
+              "kind": "field",
+              "type": "Table[Route]"
+            },
+            {
+              "name": "before_hooks",
+              "kind": "field",
+              "type": "Table[Job[Request, Unit]]"
+            },
+            {
+              "name": "after_hooks",
+              "kind": "field",
+              "type": "Table[Job[Request, Reply, Reply]]"
+            },
+            {
+              "name": "credentials",
+              "kind": "field",
+              "type": "Table[Text]"
+            },
+            {
+              "name": "logging",
+              "kind": "field",
+              "type": "Bool"
+            },
+            {
+              "name": "roles",
+              "kind": "field",
+              "type": "Table[Text]"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 756,
+              "line": 31,
+              "column": 10
+            },
+            "end": {
+              "offset": 759,
+              "line": 31,
+              "column": 13
+            }
+          }
+        },
+        {
+          "name": "app",
+          "kind": "fn",
+          "node": 141,
+          "result": "App",
+          "signature": "pub fn app() -> App",
+          "description": "Start an empty application with access logging enabled unless BRIN_LOG is off.",
+          "exported": true,
+          "async": false,
+          "throws": false,
+          "params": [],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 1211,
+              "line": 45,
+              "column": 8
+            },
+            "end": {
+              "offset": 1214,
+              "line": 45,
+              "column": 11
+            }
+          }
+        },
+        {
+          "name": "reply",
+          "kind": "fn",
+          "node": 163,
+          "result": "Reply",
+          "signature": "pub fn reply(status: Int, media: Text, body: Text) -> Reply",
+          "description": "Construct a buffered reply using an explicit media type.",
+          "exported": true,
+          "async": false,
+          "throws": false,
+          "params": [
+            {
+              "name": "status",
+              "kind": "param",
+              "type": "Int"
+            },
+            {
+              "name": "media",
+              "kind": "param",
+              "type": "Text"
+            },
+            {
+              "name": "body",
+              "kind": "param",
+              "type": "Text"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 1581,
+              "line": 58,
+              "column": 8
+            },
+            "end": {
+              "offset": 1586,
+              "line": 58,
+              "column": 13
+            }
+          }
+        },
+        {
+          "name": "text",
+          "kind": "fn",
+          "node": 176,
+          "result": "Reply",
+          "signature": "pub fn text(status: Int, value: Text) -> Reply",
+          "description": "Construct a UTF-8 plain text reply.",
+          "exported": true,
+          "async": false,
+          "throws": false,
+          "params": [
+            {
+              "name": "status",
+              "kind": "param",
+              "type": "Int"
+            },
+            {
+              "name": "value",
+              "kind": "param",
+              "type": "Text"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 1766,
+              "line": 63,
+              "column": 8
+            },
+            "end": {
+              "offset": 1770,
+              "line": 63,
+              "column": 12
+            }
+          }
+        },
+        {
+          "name": "json",
+          "kind": "fn",
+          "node": 192,
+          "result": "Reply",
+          "signature": "pub fn json[T: Json](status: Int, value: T) -> Reply",
+          "description": "Construct a JSON reply from a statically checked wire value.",
+          "exported": true,
+          "async": false,
+          "throws": false,
+          "params": [
+            {
+              "name": "T",
+              "kind": "generic",
+              "type": "Json"
+            },
+            {
+              "name": "status",
+              "kind": "param",
+              "type": "Int"
+            },
+            {
+              "name": "value",
+              "kind": "param",
+              "type": "T"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 1941,
+              "line": 68,
+              "column": 8
+            },
+            "end": {
+              "offset": 1945,
+              "line": 68,
+              "column": 12
+            }
+          }
+        },
+        {
+          "name": "empty",
+          "kind": "fn",
+          "node": 201,
+          "result": "Reply",
+          "signature": "pub fn empty() -> Reply",
+          "description": "Construct a 204 reply without a body.",
+          "exported": true,
+          "async": false,
+          "throws": false,
+          "params": [],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 2113,
+              "line": 73,
+              "column": 8
+            },
+            "end": {
+              "offset": 2118,
+              "line": 73,
+              "column": 13
+            }
+          }
+        },
+        {
+          "name": "param",
+          "kind": "fn",
+          "node": 215,
+          "result": "Text",
+          "signature": "pub fn param(req: Request, key: Text) -> Text!",
+          "description": "Read a required decoded path segment or fail with missing.",
+          "exported": true,
+          "async": false,
+          "throws": true,
+          "params": [
+            {
+              "name": "req",
+              "kind": "param",
+              "type": "Request"
+            },
+            {
+              "name": "key",
+              "kind": "param",
+              "type": "Text"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 2242,
+              "line": 78,
+              "column": 8
+            },
+            "end": {
+              "offset": 2247,
+              "line": 78,
+              "column": 13
+            }
+          }
+        },
+        {
+          "name": "header",
+          "kind": "fn",
+          "node": 231,
+          "result": "Text",
+          "signature": "pub fn header(req: Request, name: Text) -> Text",
+          "description": "Look up a header without regard to case. Missing headers return empty text.",
+          "exported": true,
+          "async": false,
+          "throws": false,
+          "params": [
+            {
+              "name": "req",
+              "kind": "param",
+              "type": "Request"
+            },
+            {
+              "name": "name",
+              "kind": "param",
+              "type": "Text"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 2407,
+              "line": 83,
+              "column": 8
+            },
+            "end": {
+              "offset": 2413,
+              "line": 83,
+              "column": 14
+            }
+          }
+        },
+        {
+          "name": "query",
+          "kind": "fn",
+          "node": 247,
+          "result": "Text",
+          "signature": "pub fn query(req: Request, name: Text, fallback: Text) -> Text",
+          "description": "Read a decoded query parameter or return the supplied fallback.",
+          "exported": true,
+          "async": false,
+          "throws": false,
+          "params": [
+            {
+              "name": "req",
+              "kind": "param",
+              "type": "Request"
+            },
+            {
+              "name": "name",
+              "kind": "param",
+              "type": "Text"
+            },
+            {
+              "name": "fallback",
+              "kind": "param",
+              "type": "Text"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 2573,
+              "line": 88,
+              "column": 8
+            },
+            "end": {
+              "offset": 2578,
+              "line": 88,
+              "column": 13
+            }
+          }
+        },
+        {
+          "name": "before",
+          "kind": "fn",
+          "node": 278,
+          "result": "Unit",
+          "signature": "pub fn before(app: App, name: Text, middleware: Job[Request, Unit])!",
+          "description": "Register a named request hook after authorization and before the controller.",
+          "exported": true,
+          "async": false,
+          "throws": true,
+          "params": [
+            {
+              "name": "app",
+              "kind": "param",
+              "type": "App"
+            },
+            {
+              "name": "name",
+              "kind": "param",
+              "type": "Text"
+            },
+            {
+              "name": "middleware",
+              "kind": "param",
+              "type": "Job[Request, Unit]"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 2764,
+              "line": 93,
+              "column": 8
+            },
+            "end": {
+              "offset": 2770,
+              "line": 93,
+              "column": 14
+            }
+          }
+        },
+        {
+          "name": "after",
+          "kind": "fn",
+          "node": 310,
+          "result": "Unit",
+          "signature": "pub fn after(app: App, name: Text, middleware: Job[Request, Reply, Reply])!",
+          "description": "Register a named transformation of successful buffered replies.",
+          "exported": true,
+          "async": false,
+          "throws": true,
+          "params": [
+            {
+              "name": "app",
+              "kind": "param",
+              "type": "App"
+            },
+            {
+              "name": "name",
+              "kind": "param",
+              "type": "Text"
+            },
+            {
+              "name": "middleware",
+              "kind": "param",
+              "type": "Job[Request, Reply, Reply]"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 3053,
+              "line": 101,
+              "column": 8
+            },
+            "end": {
+              "offset": 3058,
+              "line": 101,
+              "column": 13
+            }
+          }
+        },
+        {
+          "name": "credential",
+          "kind": "fn",
+          "node": 349,
+          "result": "Unit",
+          "signature": "pub fn credential(app: App, role: Text, env: Text)!",
+          "description": "Role names map to environment variable names, never to embedded secrets.",
+          "exported": true,
+          "async": false,
+          "throws": true,
+          "params": [
+            {
+              "name": "app",
+              "kind": "param",
+              "type": "App"
+            },
+            {
+              "name": "role",
+              "kind": "param",
+              "type": "Text"
+            },
+            {
+              "name": "env",
+              "kind": "param",
+              "type": "Text"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 3356,
+              "line": 109,
+              "column": 8
+            },
+            "end": {
+              "offset": 3366,
+              "line": 109,
+              "column": 18
+            }
+          }
+        },
+        {
+          "name": "protect",
+          "kind": "fn",
+          "node": 412,
+          "result": "Unit",
+          "signature": "pub fn protect(app: App, method: Text, pattern: Text, role: Text)!",
+          "description": "Require a known role for an existing method and pattern. Register credentials first.",
+          "exported": true,
+          "async": false,
+          "throws": true,
+          "params": [
+            {
+              "name": "app",
+              "kind": "param",
+              "type": "App"
+            },
+            {
+              "name": "method",
+              "kind": "param",
+              "type": "Text"
+            },
+            {
+              "name": "pattern",
+              "kind": "param",
+              "type": "Text"
+            },
+            {
+              "name": "role",
+              "kind": "param",
+              "type": "Text"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 3774,
+              "line": 121,
+              "column": 8
+            },
+            "end": {
+              "offset": 3781,
+              "line": 121,
+              "column": 15
+            }
+          }
+        },
+        {
+          "name": "route",
+          "kind": "fn",
+          "node": 943,
+          "result": "Unit",
+          "signature": "pub fn route(app: App, method: Text, pattern: Text, handler: Job[Request, Reply])!",
+          "description": "Register a low-level handler with custom status, body or streaming behavior.",
+          "exported": true,
+          "async": false,
+          "throws": true,
+          "params": [
+            {
+              "name": "app",
+              "kind": "param",
+              "type": "App"
+            },
+            {
+              "name": "method",
+              "kind": "param",
+              "type": "Text"
+            },
+            {
+              "name": "pattern",
+              "kind": "param",
+              "type": "Text"
+            },
+            {
+              "name": "handler",
+              "kind": "param",
+              "type": "Job[Request, Reply]"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 7337,
+              "line": 229,
+              "column": 8
+            },
+            "end": {
+              "offset": 7342,
+              "line": 229,
+              "column": 13
+            }
+          }
+        },
+        {
+          "name": "get",
+          "kind": "fn",
+          "node": 984,
+          "result": "Unit",
+          "signature": "pub fn get[O: Json](app: App, pattern: Text, controller: Job[Request, O])!",
+          "description": "Register an asynchronous GET controller returning a typed JSON response.",
+          "exported": true,
+          "async": false,
+          "throws": true,
+          "params": [
+            {
+              "name": "O",
+              "kind": "generic",
+              "type": "Json"
+            },
+            {
+              "name": "app",
+              "kind": "param",
+              "type": "App"
+            },
+            {
+              "name": "pattern",
+              "kind": "param",
+              "type": "Text"
+            },
+            {
+              "name": "controller",
+              "kind": "param",
+              "type": "Job[Request, O]"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 7557,
+              "line": 234,
+              "column": 8
+            },
+            "end": {
+              "offset": 7560,
+              "line": 234,
+              "column": 11
+            }
+          }
+        },
+        {
+          "name": "body",
+          "kind": "fn",
+          "node": 1080,
+          "result": "T",
+          "signature": "pub async fn body[T: Json](req: Request) -> T!",
+          "description": "Consume a UTF-8 application/json body of at most 64 KiB and validate it against T.",
+          "exported": true,
+          "async": true,
+          "throws": true,
+          "params": [
+            {
+              "name": "T",
+              "kind": "generic",
+              "type": "Json"
+            },
+            {
+              "name": "req",
+              "kind": "param",
+              "type": "Request"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 7915,
+              "line": 243,
+              "column": 14
+            },
+            "end": {
+              "offset": 7919,
+              "line": 243,
+              "column": 18
+            }
+          }
+        },
+        {
+          "name": "post",
+          "kind": "fn",
+          "node": 1159,
+          "result": "Unit",
+          "signature": "pub fn post[I: Json, O: Json](app: App, pattern: Text, controller: Job[Request, I, O])!",
+          "description": "Register a JSON POST controller with typed input and a 201 result.",
+          "exported": true,
+          "async": false,
+          "throws": true,
+          "params": [
+            {
+              "name": "I",
+              "kind": "generic",
+              "type": "Json"
+            },
+            {
+              "name": "O",
+              "kind": "generic",
+              "type": "Json"
+            },
+            {
+              "name": "app",
+              "kind": "param",
+              "type": "App"
+            },
+            {
+              "name": "pattern",
+              "kind": "param",
+              "type": "Text"
+            },
+            {
+              "name": "controller",
+              "kind": "param",
+              "type": "Job[Request, I, O]"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 8967,
+              "line": 269,
+              "column": 8
+            },
+            "end": {
+              "offset": 8971,
+              "line": 269,
+              "column": 12
+            }
+          }
+        },
+        {
+          "name": "put_json",
+          "kind": "fn",
+          "node": 1181,
+          "result": "Unit",
+          "signature": "pub fn put_json[I: Json, O: Json](app: App, pattern: Text, controller: Job[Request, I, O])!",
+          "description": "Register a JSON PUT controller with typed input and a 200 result.",
+          "exported": true,
+          "async": false,
+          "throws": true,
+          "params": [
+            {
+              "name": "I",
+              "kind": "generic",
+              "type": "Json"
+            },
+            {
+              "name": "O",
+              "kind": "generic",
+              "type": "Json"
+            },
+            {
+              "name": "app",
+              "kind": "param",
+              "type": "App"
+            },
+            {
+              "name": "pattern",
+              "kind": "param",
+              "type": "Text"
+            },
+            {
+              "name": "controller",
+              "kind": "param",
+              "type": "Job[Request, I, O]"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 9182,
+              "line": 274,
+              "column": 8
+            },
+            "end": {
+              "offset": 9190,
+              "line": 274,
+              "column": 16
+            }
+          }
+        },
+        {
+          "name": "patch",
+          "kind": "fn",
+          "node": 1203,
+          "result": "Unit",
+          "signature": "pub fn patch[I: Json, O: Json](app: App, pattern: Text, controller: Job[Request, I, O])!",
+          "description": "Register a JSON PATCH controller with typed input and a 200 result.",
+          "exported": true,
+          "async": false,
+          "throws": true,
+          "params": [
+            {
+              "name": "I",
+              "kind": "generic",
+              "type": "Json"
+            },
+            {
+              "name": "O",
+              "kind": "generic",
+              "type": "Json"
+            },
+            {
+              "name": "app",
+              "kind": "param",
+              "type": "App"
+            },
+            {
+              "name": "pattern",
+              "kind": "param",
+              "type": "Text"
+            },
+            {
+              "name": "controller",
+              "kind": "param",
+              "type": "Job[Request, I, O]"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 9402,
+              "line": 279,
+              "column": 8
+            },
+            "end": {
+              "offset": 9407,
+              "line": 279,
+              "column": 13
+            }
+          }
+        },
+        {
+          "name": "start_stream",
+          "kind": "fn",
+          "node": 1756,
+          "result": "Unit",
+          "signature": "pub fn start_stream(req: Request, media: Text)!",
+          "description": "Begin a status 200 response with secure headers and the chosen media type.",
+          "exported": true,
+          "async": false,
+          "throws": true,
+          "params": [
+            {
+              "name": "req",
+              "kind": "param",
+              "type": "Request"
+            },
+            {
+              "name": "media",
+              "kind": "param",
+              "type": "Text"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 13169,
+              "line": 419,
+              "column": 8
+            },
+            "end": {
+              "offset": 13181,
+              "line": 419,
+              "column": 20
+            }
+          }
+        },
+        {
+          "name": "chunk",
+          "kind": "fn",
+          "node": 1771,
+          "result": "Unit",
+          "signature": "pub async fn chunk(req: Request, data: Text)!",
+          "description": "Write one text chunk, waiting for downstream capacity.",
+          "exported": true,
+          "async": true,
+          "throws": true,
+          "params": [
+            {
+              "name": "req",
+              "kind": "param",
+              "type": "Request"
+            },
+            {
+              "name": "data",
+              "kind": "param",
+              "type": "Text"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 13391,
+              "line": 426,
+              "column": 14
+            },
+            "end": {
+              "offset": 13396,
+              "line": 426,
+              "column": 19
+            }
+          }
+        },
+        {
+          "name": "finish",
+          "kind": "fn",
+          "node": 1788,
+          "result": "Reply",
+          "signature": "pub fn finish(req: Request) -> Reply!",
+          "description": "End an active stream and return a reply marker for the controller.",
+          "exported": true,
+          "async": false,
+          "throws": true,
+          "params": [
+            {
+              "name": "req",
+              "kind": "param",
+              "type": "Request"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 13544,
+              "line": 431,
+              "column": 8
+            },
+            "end": {
+              "offset": 13550,
+              "line": 431,
+              "column": 14
+            }
+          }
+        },
+        {
+          "name": "start_events",
+          "kind": "fn",
+          "node": 1798,
+          "result": "Unit",
+          "signature": "pub fn start_events(req: Request)!",
+          "description": "Begin a UTF-8 server-sent events stream.",
+          "exported": true,
+          "async": false,
+          "throws": true,
+          "params": [
+            {
+              "name": "req",
+              "kind": "param",
+              "type": "Request"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 13678,
+              "line": 437,
+              "column": 8
+            },
+            "end": {
+              "offset": 13690,
+              "line": 437,
+              "column": 20
+            }
+          }
+        },
+        {
+          "name": "event",
+          "kind": "fn",
+          "node": 1818,
+          "result": "Unit",
+          "signature": "pub async fn event[T: Json](req: Request, data: T)!",
+          "description": "Emit one JSON-encoded server-sent data event and wait for downstream capacity.",
+          "exported": true,
+          "async": true,
+          "throws": true,
+          "params": [
+            {
+              "name": "T",
+              "kind": "generic",
+              "type": "Json"
+            },
+            {
+              "name": "req",
+              "kind": "param",
+              "type": "Request"
+            },
+            {
+              "name": "data",
+              "kind": "param",
+              "type": "T"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 13863,
+              "line": 442,
+              "column": 14
+            },
+            "end": {
+              "offset": 13868,
+              "line": 442,
+              "column": 19
+            }
+          }
+        },
+        {
+          "name": "websocket",
+          "kind": "fn",
+          "node": 1884,
+          "result": "Unit",
+          "signature": "pub fn websocket(app: App, pattern: Text, handler: Job[Request, Socket, Unit])!",
+          "description": "Register an upgraded text socket controller. Use method WS for role protection.",
+          "exported": true,
+          "async": false,
+          "throws": true,
+          "params": [
+            {
+              "name": "app",
+              "kind": "param",
+              "type": "App"
+            },
+            {
+              "name": "pattern",
+              "kind": "param",
+              "type": "Text"
+            },
+            {
+              "name": "handler",
+              "kind": "param",
+              "type": "Job[Request, Socket, Unit]"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 14051,
+              "line": 447,
+              "column": 8
+            },
+            "end": {
+              "offset": 14060,
+              "line": 447,
+              "column": 17
+            }
+          }
+        },
+        {
+          "name": "download",
+          "kind": "fn",
+          "node": 1914,
+          "result": "Reply",
+          "signature": "pub async fn download(name: Text) -> Reply!",
+          "description": "Read a validated text file and serve it as a download.",
+          "exported": true,
+          "async": true,
+          "throws": true,
+          "params": [
+            {
+              "name": "name",
+              "kind": "param",
+              "type": "Text"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 14542,
+              "line": 465,
+              "column": 14
+            },
+            "end": {
+              "offset": 14550,
+              "line": 465,
+              "column": 22
+            }
+          }
+        },
+        {
+          "name": "listen",
+          "kind": "fn",
+          "node": 2179,
+          "result": "Unit",
+          "signature": "pub async fn listen(app: App, port: Int)!",
+          "description": "Serve requests on BRIN_HOST and the supplied port until shutdown.",
+          "exported": true,
+          "async": true,
+          "throws": true,
+          "params": [
+            {
+              "name": "app",
+              "kind": "param",
+              "type": "App"
+            },
+            {
+              "name": "port",
+              "kind": "param",
+              "type": "Int"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 16335,
+              "line": 526,
+              "column": 14
+            },
+            "end": {
+              "offset": 16341,
+              "line": 526,
+              "column": 20
+            }
+          }
+        },
+        {
+          "name": "openapi",
+          "kind": "fn",
+          "node": 2494,
+          "result": "Text",
+          "signature": "pub fn openapi(app: App, title: Text, version: Text) -> Text!",
+          "description": "Generate OpenAPI 3.1 JSON for currently registered HTTP routes and roles.",
+          "exported": true,
+          "async": false,
+          "throws": true,
+          "params": [
+            {
+              "name": "app",
+              "kind": "param",
+              "type": "App"
+            },
+            {
+              "name": "title",
+              "kind": "param",
+              "type": "Text"
+            },
+            {
+              "name": "version",
+              "kind": "param",
+              "type": "Text"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 17852,
+              "line": 572,
+              "column": 8
+            },
+            "end": {
+              "offset": 17859,
+              "line": 572,
+              "column": 15
+            }
+          }
+        },
+        {
+          "name": "docs",
+          "kind": "fn",
+          "node": 2529,
+          "result": "Unit",
+          "signature": "pub fn docs(app: App, title: Text, version: Text)!",
+          "description": "Snapshot the current OpenAPI document as GET /openapi.json. Call after registering routes.",
+          "exported": true,
+          "async": false,
+          "throws": true,
+          "params": [
+            {
+              "name": "app",
+              "kind": "param",
+              "type": "App"
+            },
+            {
+              "name": "title",
+              "kind": "param",
+              "type": "Text"
+            },
+            {
+              "name": "version",
+              "kind": "param",
+              "type": "Text"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 18877,
+              "line": 595,
+              "column": 8
+            },
+            "end": {
+              "offset": 18881,
+              "line": 595,
+              "column": 12
+            }
+          }
+        },
+        {
+          "name": "delete",
+          "kind": "fn",
+          "node": 2674,
+          "result": "Unit",
+          "signature": "pub fn delete[O: Json](app: App, pattern: Text, controller: Job[Request, O])!",
+          "description": "Register a DELETE controller returning a typed JSON result with status 200.",
+          "exported": true,
+          "async": false,
+          "throws": true,
+          "params": [
+            {
+              "name": "O",
+              "kind": "generic",
+              "type": "Json"
+            },
+            {
+              "name": "app",
+              "kind": "param",
+              "type": "App"
+            },
+            {
+              "name": "pattern",
+              "kind": "param",
+              "type": "Text"
+            },
+            {
+              "name": "controller",
+              "kind": "param",
+              "type": "Job[Request, O]"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 20011,
+              "line": 631,
+              "column": 8
+            },
+            "end": {
+              "offset": 20017,
+              "line": 631,
+              "column": 14
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "diagnostics": []
+}

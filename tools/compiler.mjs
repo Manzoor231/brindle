@@ -149,10 +149,11 @@ function vlq(value) {
 
 // One mapping at each statement and function boundary. No source text is
 // embedded in the binary. Node's --enable-source-maps remaps stack frames.
-export function artifact(input, output) {
+export function artifact(input, output, {sourceMap=true}={}) {
   if (!output.ok || !output.code) throw Error('Build needs a successfully checked entry')
   const io = input.sources.some(f => f.trusted && f.name === 'io')
   const host = readFileSync(join(root, '.build', io ? 'host.mjs' : 'pure.mjs'), 'utf8')
+  if (!sourceMap) return host + output.code.replace(/^\/\*@\d+:\d+:\d+\*\//gm,'')
   let last = [0,0,0]
   const lines = (host + output.code).split('\n')
   const mappings = lines.map((line, idx) => {

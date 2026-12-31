@@ -1,0 +1,1602 @@
+{
+  "version": 1,
+  "ok": true,
+  "revision": "74f3aaa7d70e9eae5755463596ce6748b16bfeaab40be60f06363617ad6ed01b",
+  "modules": [
+    {
+      "name": "core",
+      "path": "lib/core.brin",
+      "entries": [
+        {
+          "name": "Error",
+          "kind": "type",
+          "node": 5,
+          "result": null,
+          "signature": "pub type Error { code: Text, message: Text }",
+          "description": "Implicit prelude. Handles and tables cannot be decoded from JSON.\nA recoverable failure. Match on code and reserve message for human context.",
+          "exported": true,
+          "async": false,
+          "throws": false,
+          "params": [
+            {
+              "name": "code",
+              "kind": "field",
+              "type": "Text"
+            },
+            {
+              "name": "message",
+              "kind": "field",
+              "type": "Text"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 157,
+              "line": 3,
+              "column": 10
+            },
+            "end": {
+              "offset": 162,
+              "line": 3,
+              "column": 15
+            }
+          }
+        },
+        {
+          "name": "print",
+          "kind": "fn",
+          "node": 8,
+          "result": "Unit",
+          "signature": "pub native fn print(value: Text)",
+          "description": "Write one UTF-8 line to standard output.",
+          "exported": true,
+          "async": false,
+          "throws": false,
+          "params": [
+            {
+              "name": "value",
+              "kind": "param",
+              "type": "Text"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 252,
+              "line": 6,
+              "column": 15
+            },
+            "end": {
+              "offset": 257,
+              "line": 6,
+              "column": 20
+            }
+          }
+        },
+        {
+          "name": "encode",
+          "kind": "fn",
+          "node": 13,
+          "result": "Text",
+          "signature": "pub native fn encode[T: Json](value: T) -> Text",
+          "description": "Serialize a value that satisfies Json to compact JSON text.",
+          "exported": true,
+          "async": false,
+          "throws": false,
+          "params": [
+            {
+              "name": "T",
+              "kind": "generic",
+              "type": "Json"
+            },
+            {
+              "name": "value",
+              "kind": "param",
+              "type": "T"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 349,
+              "line": 9,
+              "column": 15
+            },
+            "end": {
+              "offset": 355,
+              "line": 9,
+              "column": 21
+            }
+          }
+        },
+        {
+          "name": "decode",
+          "kind": "fn",
+          "node": 18,
+          "result": "T",
+          "signature": "pub native fn decode[T: Json](source: Text) -> T!",
+          "description": "Validate JSON against T. Reject extra, duplicate or missing fields and invalid literals.",
+          "exported": true,
+          "async": false,
+          "throws": true,
+          "params": [
+            {
+              "name": "T",
+              "kind": "generic",
+              "type": "Json"
+            },
+            {
+              "name": "source",
+              "kind": "param",
+              "type": "Text"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 490,
+              "line": 12,
+              "column": 15
+            },
+            "end": {
+              "offset": 496,
+              "line": 12,
+              "column": 21
+            }
+          }
+        },
+        {
+          "name": "schema",
+          "kind": "fn",
+          "node": 21,
+          "result": "Text",
+          "signature": "pub native fn schema[T: Json]() -> Text",
+          "description": "Generate a compact JSON Schema for T, suitable for OpenAPI 3.1.",
+          "exported": true,
+          "async": false,
+          "throws": false,
+          "params": [
+            {
+              "name": "T",
+              "kind": "generic",
+              "type": "Json"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 608,
+              "line": 15,
+              "column": 15
+            },
+            "end": {
+              "offset": 614,
+              "line": 15,
+              "column": 21
+            }
+          }
+        },
+        {
+          "name": "show",
+          "kind": "fn",
+          "node": 25,
+          "result": "Text",
+          "signature": "pub native fn show(n: Int) -> Text",
+          "description": "Format a safe integer as decimal text.",
+          "exported": true,
+          "async": false,
+          "throws": false,
+          "params": [
+            {
+              "name": "n",
+              "kind": "param",
+              "type": "Int"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 691,
+              "line": 18,
+              "column": 15
+            },
+            "end": {
+              "offset": 695,
+              "line": 18,
+              "column": 19
+            }
+          }
+        },
+        {
+          "name": "parse_int",
+          "kind": "fn",
+          "node": 29,
+          "result": "Int",
+          "signature": "pub native fn parse_int(s: Text) -> Int!",
+          "description": "Parse decimal text without spaces, leading plus or leading zeroes. Fail on overflow.",
+          "exported": true,
+          "async": false,
+          "throws": true,
+          "params": [
+            {
+              "name": "s",
+              "kind": "param",
+              "type": "Text"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 815,
+              "line": 21,
+              "column": 15
+            },
+            "end": {
+              "offset": 824,
+              "line": 21,
+              "column": 24
+            }
+          }
+        },
+        {
+          "name": "length",
+          "kind": "fn",
+          "node": 33,
+          "result": "Int",
+          "signature": "pub native fn length(s: Text) -> Int",
+          "description": "Count Unicode code points, including combining marks separately.",
+          "exported": true,
+          "async": false,
+          "throws": false,
+          "params": [
+            {
+              "name": "s",
+              "kind": "param",
+              "type": "Text"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 925,
+              "line": 24,
+              "column": 15
+            },
+            "end": {
+              "offset": 931,
+              "line": 24,
+              "column": 21
+            }
+          }
+        },
+        {
+          "name": "bytes",
+          "kind": "fn",
+          "node": 37,
+          "result": "Int",
+          "signature": "pub native fn bytes(s: Text) -> Int",
+          "description": "Count the UTF-8 bytes in a string.",
+          "exported": true,
+          "async": false,
+          "throws": false,
+          "params": [
+            {
+              "name": "s",
+              "kind": "param",
+              "type": "Text"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 1001,
+              "line": 27,
+              "column": 15
+            },
+            "end": {
+              "offset": 1006,
+              "line": 27,
+              "column": 20
+            }
+          }
+        },
+        {
+          "name": "trim",
+          "kind": "fn",
+          "node": 41,
+          "result": "Text",
+          "signature": "pub native fn trim(s: Text) -> Text",
+          "description": "Remove whitespace at both ends.",
+          "exported": true,
+          "async": false,
+          "throws": false,
+          "params": [
+            {
+              "name": "s",
+              "kind": "param",
+              "type": "Text"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 1073,
+              "line": 30,
+              "column": 15
+            },
+            "end": {
+              "offset": 1077,
+              "line": 30,
+              "column": 19
+            }
+          }
+        },
+        {
+          "name": "lower",
+          "kind": "fn",
+          "node": 45,
+          "result": "Text",
+          "signature": "pub native fn lower(s: Text) -> Text",
+          "description": "Apply Unicode default lowercase conversion.",
+          "exported": true,
+          "async": false,
+          "throws": false,
+          "params": [
+            {
+              "name": "s",
+              "kind": "param",
+              "type": "Text"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 1157,
+              "line": 33,
+              "column": 15
+            },
+            "end": {
+              "offset": 1162,
+              "line": 33,
+              "column": 20
+            }
+          }
+        },
+        {
+          "name": "upper",
+          "kind": "fn",
+          "node": 49,
+          "result": "Text",
+          "signature": "pub native fn upper(s: Text) -> Text",
+          "description": "Apply Unicode default uppercase conversion.",
+          "exported": true,
+          "async": false,
+          "throws": false,
+          "params": [
+            {
+              "name": "s",
+              "kind": "param",
+              "type": "Text"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 1242,
+              "line": 36,
+              "column": 15
+            },
+            "end": {
+              "offset": 1247,
+              "line": 36,
+              "column": 20
+            }
+          }
+        },
+        {
+          "name": "starts",
+          "kind": "fn",
+          "node": 55,
+          "result": "Bool",
+          "signature": "pub native fn starts(s: Text, prefix: Text) -> Bool",
+          "description": "Test for an exact prefix.",
+          "exported": true,
+          "async": false,
+          "throws": false,
+          "params": [
+            {
+              "name": "s",
+              "kind": "param",
+              "type": "Text"
+            },
+            {
+              "name": "prefix",
+              "kind": "param",
+              "type": "Text"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 1309,
+              "line": 39,
+              "column": 15
+            },
+            "end": {
+              "offset": 1315,
+              "line": 39,
+              "column": 21
+            }
+          }
+        },
+        {
+          "name": "ends",
+          "kind": "fn",
+          "node": 61,
+          "result": "Bool",
+          "signature": "pub native fn ends(s: Text, suffix: Text) -> Bool",
+          "description": "Test for an exact suffix.",
+          "exported": true,
+          "async": false,
+          "throws": false,
+          "params": [
+            {
+              "name": "s",
+              "kind": "param",
+              "type": "Text"
+            },
+            {
+              "name": "suffix",
+              "kind": "param",
+              "type": "Text"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 1391,
+              "line": 42,
+              "column": 15
+            },
+            "end": {
+              "offset": 1395,
+              "line": 42,
+              "column": 19
+            }
+          }
+        },
+        {
+          "name": "contains",
+          "kind": "fn",
+          "node": 67,
+          "result": "Bool",
+          "signature": "pub native fn contains(s: Text, part: Text) -> Bool",
+          "description": "Test for a literal substring.",
+          "exported": true,
+          "async": false,
+          "throws": false,
+          "params": [
+            {
+              "name": "s",
+              "kind": "param",
+              "type": "Text"
+            },
+            {
+              "name": "part",
+              "kind": "param",
+              "type": "Text"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 1475,
+              "line": 45,
+              "column": 15
+            },
+            "end": {
+              "offset": 1483,
+              "line": 45,
+              "column": 23
+            }
+          }
+        },
+        {
+          "name": "split",
+          "kind": "fn",
+          "node": 74,
+          "result": "List[Text]",
+          "signature": "pub native fn split(s: Text, separator: Text) -> List[Text]",
+          "description": "Split at an exact separator. An empty separator yields Unicode code points.",
+          "exported": true,
+          "async": false,
+          "throws": false,
+          "params": [
+            {
+              "name": "s",
+              "kind": "param",
+              "type": "Text"
+            },
+            {
+              "name": "separator",
+              "kind": "param",
+              "type": "Text"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 1607,
+              "line": 48,
+              "column": 15
+            },
+            "end": {
+              "offset": 1612,
+              "line": 48,
+              "column": 20
+            }
+          }
+        },
+        {
+          "name": "join",
+          "kind": "fn",
+          "node": 81,
+          "result": "Text",
+          "signature": "pub native fn join(parts: List[Text], separator: Text) -> Text",
+          "description": "Insert a separator between consecutive parts.",
+          "exported": true,
+          "async": false,
+          "throws": false,
+          "params": [
+            {
+              "name": "parts",
+              "kind": "param",
+              "type": "List[Text]"
+            },
+            {
+              "name": "separator",
+              "kind": "param",
+              "type": "Text"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 1717,
+              "line": 51,
+              "column": 15
+            },
+            "end": {
+              "offset": 1721,
+              "line": 51,
+              "column": 19
+            }
+          }
+        },
+        {
+          "name": "slice",
+          "kind": "fn",
+          "node": 89,
+          "result": "Text",
+          "signature": "pub native fn slice(s: Text, start: Int, end: Int) -> Text!",
+          "description": "Read a half-open range of code points. Fail on invalid bounds.",
+          "exported": true,
+          "async": false,
+          "throws": true,
+          "params": [
+            {
+              "name": "s",
+              "kind": "param",
+              "type": "Text"
+            },
+            {
+              "name": "start",
+              "kind": "param",
+              "type": "Int"
+            },
+            {
+              "name": "end",
+              "kind": "param",
+              "type": "Int"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 1847,
+              "line": 54,
+              "column": 15
+            },
+            "end": {
+              "offset": 1852,
+              "line": 54,
+              "column": 20
+            }
+          }
+        },
+        {
+          "name": "size",
+          "kind": "fn",
+          "node": 95,
+          "result": "Int",
+          "signature": "pub native fn size[T](xs: List[T]) -> Int",
+          "description": "Return the number of list elements.",
+          "exported": true,
+          "async": false,
+          "throws": false,
+          "params": [
+            {
+              "name": "T",
+              "kind": "generic",
+              "type": null
+            },
+            {
+              "name": "xs",
+              "kind": "param",
+              "type": "List[T]"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 1947,
+              "line": 57,
+              "column": 15
+            },
+            "end": {
+              "offset": 1951,
+              "line": 57,
+              "column": 19
+            }
+          }
+        },
+        {
+          "name": "at",
+          "kind": "fn",
+          "node": 103,
+          "result": "T",
+          "signature": "pub native fn at[T](xs: List[T], index: Int) -> T!",
+          "description": "Read the element at a zero-based index or fail with range.",
+          "exported": true,
+          "async": false,
+          "throws": true,
+          "params": [
+            {
+              "name": "T",
+              "kind": "generic",
+              "type": null
+            },
+            {
+              "name": "xs",
+              "kind": "param",
+              "type": "List[T]"
+            },
+            {
+              "name": "index",
+              "kind": "param",
+              "type": "Int"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 2052,
+              "line": 60,
+              "column": 15
+            },
+            "end": {
+              "offset": 2054,
+              "line": 60,
+              "column": 17
+            }
+          }
+        },
+        {
+          "name": "append",
+          "kind": "fn",
+          "node": 112,
+          "result": "List[T]",
+          "signature": "pub native fn append[T](xs: List[T], value: T) -> List[T]",
+          "description": "Return a fresh list with one additional item. Use builder for large loops.",
+          "exported": true,
+          "async": false,
+          "throws": false,
+          "params": [
+            {
+              "name": "T",
+              "kind": "generic",
+              "type": null
+            },
+            {
+              "name": "xs",
+              "kind": "param",
+              "type": "List[T]"
+            },
+            {
+              "name": "value",
+              "kind": "param",
+              "type": "T"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 2182,
+              "line": 63,
+              "column": 15
+            },
+            "end": {
+              "offset": 2188,
+              "line": 63,
+              "column": 21
+            }
+          }
+        },
+        {
+          "name": "concat",
+          "kind": "fn",
+          "node": 122,
+          "result": "List[T]",
+          "signature": "pub native fn concat[T](xs: List[T], ys: List[T]) -> List[T]",
+          "description": "Return all items in xs followed by all items in ys.",
+          "exported": true,
+          "async": false,
+          "throws": false,
+          "params": [
+            {
+              "name": "T",
+              "kind": "generic",
+              "type": null
+            },
+            {
+              "name": "xs",
+              "kind": "param",
+              "type": "List[T]"
+            },
+            {
+              "name": "ys",
+              "kind": "param",
+              "type": "List[T]"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 2296,
+              "line": 66,
+              "column": 15
+            },
+            "end": {
+              "offset": 2302,
+              "line": 66,
+              "column": 21
+            }
+          }
+        },
+        {
+          "name": "builder",
+          "kind": "fn",
+          "node": 126,
+          "result": "Builder[T]",
+          "signature": "pub native fn builder[T]() -> Builder[T]",
+          "description": "Create a mutable buffer to accumulate values before producing a list.",
+          "exported": true,
+          "async": false,
+          "throws": false,
+          "params": [
+            {
+              "name": "T",
+              "kind": "generic",
+              "type": null
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 2431,
+              "line": 69,
+              "column": 15
+            },
+            "end": {
+              "offset": 2438,
+              "line": 69,
+              "column": 22
+            }
+          }
+        },
+        {
+          "name": "push",
+          "kind": "fn",
+          "node": 133,
+          "result": "Unit",
+          "signature": "pub native fn push[T](items: Builder[T], value: T)",
+          "description": "Append to a shared buffer. Existing snapshots stay unchanged.",
+          "exported": true,
+          "async": false,
+          "throws": false,
+          "params": [
+            {
+              "name": "T",
+              "kind": "generic",
+              "type": null
+            },
+            {
+              "name": "items",
+              "kind": "param",
+              "type": "Builder[T]"
+            },
+            {
+              "name": "value",
+              "kind": "param",
+              "type": "T"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 2538,
+              "line": 72,
+              "column": 15
+            },
+            "end": {
+              "offset": 2542,
+              "line": 72,
+              "column": 19
+            }
+          }
+        },
+        {
+          "name": "snapshot",
+          "kind": "fn",
+          "node": 140,
+          "result": "List[T]",
+          "signature": "pub native fn snapshot[T](items: Builder[T]) -> List[T]",
+          "description": "Copy the current sequence of elements to an immutable list.",
+          "exported": true,
+          "async": false,
+          "throws": false,
+          "params": [
+            {
+              "name": "T",
+              "kind": "generic",
+              "type": null
+            },
+            {
+              "name": "items",
+              "kind": "param",
+              "type": "Builder[T]"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 2653,
+              "line": 75,
+              "column": 15
+            },
+            "end": {
+              "offset": 2661,
+              "line": 75,
+              "column": 23
+            }
+          }
+        },
+        {
+          "name": "table",
+          "kind": "fn",
+          "node": 144,
+          "result": "Table[T]",
+          "signature": "pub native fn table[T]() -> Table[T]",
+          "description": "Create a mutable insertion-ordered map with Text keys.",
+          "exported": true,
+          "async": false,
+          "throws": false,
+          "params": [
+            {
+              "name": "T",
+              "kind": "generic",
+              "type": null
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 2768,
+              "line": 78,
+              "column": 15
+            },
+            "end": {
+              "offset": 2773,
+              "line": 78,
+              "column": 20
+            }
+          }
+        },
+        {
+          "name": "put",
+          "kind": "fn",
+          "node": 153,
+          "result": "Unit",
+          "signature": "pub native fn put[T](items: Table[T], key: Text, value: T)",
+          "description": "Set or replace a value in place. Replacement preserves its position.",
+          "exported": true,
+          "async": false,
+          "throws": false,
+          "params": [
+            {
+              "name": "T",
+              "kind": "generic",
+              "type": null
+            },
+            {
+              "name": "items",
+              "kind": "param",
+              "type": "Table[T]"
+            },
+            {
+              "name": "key",
+              "kind": "param",
+              "type": "Text"
+            },
+            {
+              "name": "value",
+              "kind": "param",
+              "type": "T"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 2878,
+              "line": 81,
+              "column": 15
+            },
+            "end": {
+              "offset": 2881,
+              "line": 81,
+              "column": 18
+            }
+          }
+        },
+        {
+          "name": "remove",
+          "kind": "fn",
+          "node": 160,
+          "result": "Unit",
+          "signature": "pub native fn remove[T](items: Table[T], key: Text)",
+          "description": "Delete an entry if present.",
+          "exported": true,
+          "async": false,
+          "throws": false,
+          "params": [
+            {
+              "name": "T",
+              "kind": "generic",
+              "type": null
+            },
+            {
+              "name": "items",
+              "kind": "param",
+              "type": "Table[T]"
+            },
+            {
+              "name": "key",
+              "kind": "param",
+              "type": "Text"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 2969,
+              "line": 84,
+              "column": 15
+            },
+            "end": {
+              "offset": 2975,
+              "line": 84,
+              "column": 21
+            }
+          }
+        },
+        {
+          "name": "has",
+          "kind": "fn",
+          "node": 168,
+          "result": "Bool",
+          "signature": "pub native fn has[T](items: Table[T], key: Text) -> Bool",
+          "description": "Test for a key without raising a failure.",
+          "exported": true,
+          "async": false,
+          "throws": false,
+          "params": [
+            {
+              "name": "T",
+              "kind": "generic",
+              "type": null
+            },
+            {
+              "name": "items",
+              "kind": "param",
+              "type": "Table[T]"
+            },
+            {
+              "name": "key",
+              "kind": "param",
+              "type": "Text"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 3067,
+              "line": 87,
+              "column": 15
+            },
+            "end": {
+              "offset": 3070,
+              "line": 87,
+              "column": 18
+            }
+          }
+        },
+        {
+          "name": "lookup",
+          "kind": "fn",
+          "node": 176,
+          "result": "T",
+          "signature": "pub native fn lookup[T](items: Table[T], key: Text) -> T!",
+          "description": "Return the stored value or fail with missing.",
+          "exported": true,
+          "async": false,
+          "throws": true,
+          "params": [
+            {
+              "name": "T",
+              "kind": "generic",
+              "type": null
+            },
+            {
+              "name": "items",
+              "kind": "param",
+              "type": "Table[T]"
+            },
+            {
+              "name": "key",
+              "kind": "param",
+              "type": "Text"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 3174,
+              "line": 90,
+              "column": 15
+            },
+            "end": {
+              "offset": 3180,
+              "line": 90,
+              "column": 21
+            }
+          }
+        },
+        {
+          "name": "keys",
+          "kind": "fn",
+          "node": 183,
+          "result": "List[Text]",
+          "signature": "pub native fn keys[T](items: Table[T]) -> List[Text]",
+          "description": "Copy the current keys in insertion order.",
+          "exported": true,
+          "async": false,
+          "throws": false,
+          "params": [
+            {
+              "name": "T",
+              "kind": "generic",
+              "type": null
+            },
+            {
+              "name": "items",
+              "kind": "param",
+              "type": "Table[T]"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 3278,
+              "line": 93,
+              "column": 15
+            },
+            "end": {
+              "offset": 3282,
+              "line": 93,
+              "column": 19
+            }
+          }
+        },
+        {
+          "name": "count",
+          "kind": "fn",
+          "node": 189,
+          "result": "Int",
+          "signature": "pub native fn count[T](items: Table[T]) -> Int",
+          "description": "Count the entries in a table.",
+          "exported": true,
+          "async": false,
+          "throws": false,
+          "params": [
+            {
+              "name": "T",
+              "kind": "generic",
+              "type": null
+            },
+            {
+              "name": "items",
+              "kind": "param",
+              "type": "Table[T]"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 3365,
+              "line": 96,
+              "column": 15
+            },
+            "end": {
+              "offset": 3370,
+              "line": 96,
+              "column": 20
+            }
+          }
+        },
+        {
+          "name": "now_ms",
+          "kind": "fn",
+          "node": 191,
+          "result": "Int",
+          "signature": "pub native fn now_ms() -> Int",
+          "description": "Read milliseconds since the Unix epoch from the system clock.",
+          "exported": true,
+          "async": false,
+          "throws": false,
+          "params": [],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 3478,
+              "line": 99,
+              "column": 15
+            },
+            "end": {
+              "offset": 3484,
+              "line": 99,
+              "column": 21
+            }
+          }
+        },
+        {
+          "name": "sleep",
+          "kind": "fn",
+          "node": 194,
+          "result": "Unit",
+          "signature": "pub native async fn sleep(ms: Int)!",
+          "description": "Suspend this task for a delay of 0 to 2147483647 milliseconds.",
+          "exported": true,
+          "async": true,
+          "throws": true,
+          "params": [
+            {
+              "name": "ms",
+              "kind": "param",
+              "type": "Int"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 3581,
+              "line": 102,
+              "column": 21
+            },
+            "end": {
+              "offset": 3586,
+              "line": 102,
+              "column": 26
+            }
+          }
+        },
+        {
+          "name": "channel",
+          "kind": "fn",
+          "node": 200,
+          "result": "Channel[T]",
+          "signature": "pub native fn channel[T](capacity: Int) -> Channel[T]!",
+          "description": "Create a bounded FIFO with a capacity of 1 to 65536 messages.",
+          "exported": true,
+          "async": false,
+          "throws": true,
+          "params": [
+            {
+              "name": "T",
+              "kind": "generic",
+              "type": null
+            },
+            {
+              "name": "capacity",
+              "kind": "param",
+              "type": "Int"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 3677,
+              "line": 105,
+              "column": 15
+            },
+            "end": {
+              "offset": 3684,
+              "line": 105,
+              "column": 22
+            }
+          }
+        },
+        {
+          "name": "send",
+          "kind": "fn",
+          "node": 207,
+          "result": "Unit",
+          "signature": "pub native async fn send[T](ch: Channel[T], value: T)!",
+          "description": "Deliver one message. Wait for capacity if full and fail on closure.",
+          "exported": true,
+          "async": true,
+          "throws": true,
+          "params": [
+            {
+              "name": "T",
+              "kind": "generic",
+              "type": null
+            },
+            {
+              "name": "ch",
+              "kind": "param",
+              "type": "Channel[T]"
+            },
+            {
+              "name": "value",
+              "kind": "param",
+              "type": "T"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 3810,
+              "line": 108,
+              "column": 21
+            },
+            "end": {
+              "offset": 3814,
+              "line": 108,
+              "column": 25
+            }
+          }
+        },
+        {
+          "name": "receive",
+          "kind": "fn",
+          "node": 213,
+          "result": "T",
+          "signature": "pub native async fn receive[T](ch: Channel[T]) -> T!",
+          "description": "Wait for a message. A closed and drained channel fails with closed.",
+          "exported": true,
+          "async": true,
+          "throws": true,
+          "params": [
+            {
+              "name": "T",
+              "kind": "generic",
+              "type": null
+            },
+            {
+              "name": "ch",
+              "kind": "param",
+              "type": "Channel[T]"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 3937,
+              "line": 111,
+              "column": 21
+            },
+            "end": {
+              "offset": 3944,
+              "line": 111,
+              "column": 28
+            }
+          }
+        },
+        {
+          "name": "close",
+          "kind": "fn",
+          "node": 218,
+          "result": "Unit",
+          "signature": "pub native fn close[T](ch: Channel[T])",
+          "description": "Close a channel, releasing blocked tasks and retaining committed messages.",
+          "exported": true,
+          "async": false,
+          "throws": false,
+          "params": [
+            {
+              "name": "T",
+              "kind": "generic",
+              "type": null
+            },
+            {
+              "name": "ch",
+              "kind": "param",
+              "type": "Channel[T]"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 4063,
+              "line": 114,
+              "column": 15
+            },
+            "end": {
+              "offset": 4068,
+              "line": 114,
+              "column": 20
+            }
+          }
+        },
+        {
+          "name": "get_or",
+          "kind": "fn",
+          "node": 249,
+          "result": "T",
+          "signature": "pub fn get_or[T](items: Table[T], key: Text, fallback: T) -> T",
+          "description": "Return a stored value if present, otherwise use the supplied fallback.",
+          "exported": true,
+          "async": false,
+          "throws": false,
+          "params": [
+            {
+              "name": "T",
+              "kind": "generic",
+              "type": null
+            },
+            {
+              "name": "items",
+              "kind": "param",
+              "type": "Table[T]"
+            },
+            {
+              "name": "key",
+              "kind": "param",
+              "type": "Text"
+            },
+            {
+              "name": "fallback",
+              "kind": "param",
+              "type": "T"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 4170,
+              "line": 117,
+              "column": 8
+            },
+            "end": {
+              "offset": 4176,
+              "line": 117,
+              "column": 14
+            }
+          }
+        },
+        {
+          "name": "map",
+          "kind": "fn",
+          "node": 280,
+          "result": "List[B]",
+          "signature": "pub fn map[A, B](items: List[A], transform: Fn[A, B]) -> List[B]",
+          "description": "Transform each element in order with a synchronous infallible function.",
+          "exported": true,
+          "async": false,
+          "throws": false,
+          "params": [
+            {
+              "name": "A",
+              "kind": "generic",
+              "type": null
+            },
+            {
+              "name": "B",
+              "kind": "generic",
+              "type": null
+            },
+            {
+              "name": "items",
+              "kind": "param",
+              "type": "List[A]"
+            },
+            {
+              "name": "transform",
+              "kind": "param",
+              "type": "Fn[A, B]"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 4441,
+              "line": 129,
+              "column": 8
+            },
+            "end": {
+              "offset": 4444,
+              "line": 129,
+              "column": 11
+            }
+          }
+        },
+        {
+          "name": "filter",
+          "kind": "fn",
+          "node": 313,
+          "result": "List[T]",
+          "signature": "pub fn filter[T](items: List[T], keep: Fn[T, Bool]) -> List[T]",
+          "description": "Keep elements whose predicate returns true, preserving their order.",
+          "exported": true,
+          "async": false,
+          "throws": false,
+          "params": [
+            {
+              "name": "T",
+              "kind": "generic",
+              "type": null
+            },
+            {
+              "name": "items",
+              "kind": "param",
+              "type": "List[T]"
+            },
+            {
+              "name": "keep",
+              "kind": "param",
+              "type": "Fn[T, Bool]"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 4687,
+              "line": 138,
+              "column": 8
+            },
+            "end": {
+              "offset": 4693,
+              "line": 138,
+              "column": 14
+            }
+          }
+        },
+        {
+          "name": "min",
+          "kind": "fn",
+          "node": 330,
+          "result": "Int",
+          "signature": "pub fn min(a: Int, b: Int) -> Int",
+          "description": "Return the smaller integer.",
+          "exported": true,
+          "async": false,
+          "throws": false,
+          "params": [
+            {
+              "name": "a",
+              "kind": "param",
+              "type": "Int"
+            },
+            {
+              "name": "b",
+              "kind": "param",
+              "type": "Int"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 4908,
+              "line": 149,
+              "column": 8
+            },
+            "end": {
+              "offset": 4911,
+              "line": 149,
+              "column": 11
+            }
+          }
+        },
+        {
+          "name": "max",
+          "kind": "fn",
+          "node": 347,
+          "result": "Int",
+          "signature": "pub fn max(a: Int, b: Int) -> Int",
+          "description": "Return the larger integer.",
+          "exported": true,
+          "async": false,
+          "throws": false,
+          "params": [
+            {
+              "name": "a",
+              "kind": "param",
+              "type": "Int"
+            },
+            {
+              "name": "b",
+              "kind": "param",
+              "type": "Int"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 5017,
+              "line": 158,
+              "column": 8
+            },
+            "end": {
+              "offset": 5020,
+              "line": 158,
+              "column": 11
+            }
+          }
+        },
+        {
+          "name": "abs",
+          "kind": "fn",
+          "node": 363,
+          "result": "Int",
+          "signature": "pub fn abs(x: Int) -> Int",
+          "description": "Return the nonnegative magnitude of an integer.",
+          "exported": true,
+          "async": false,
+          "throws": false,
+          "params": [
+            {
+              "name": "x",
+              "kind": "param",
+              "type": "Int"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 5147,
+              "line": 167,
+              "column": 8
+            },
+            "end": {
+              "offset": 5150,
+              "line": 167,
+              "column": 11
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "diagnostics": []
+}

@@ -1,0 +1,930 @@
+{
+  "version": 1,
+  "ok": true,
+  "revision": "3249ae4d89f9e1cdbbea55d57f50d2663f13515041d345ff0730231af64d92fa",
+  "modules": [
+    {
+      "name": "io",
+      "path": "lib/io.brin",
+      "entries": [
+        {
+          "name": "Head",
+          "kind": "type",
+          "node": 15,
+          "result": null,
+          "signature": "pub type Head { method: Text, path: Text, query: Table[Text], headers: Table[Text], upgrade: Bool, id: Text }",
+          "description": "Typed OS and transport primitives. Brook owns routing and HTTP policy.\nRequest metadata including normalized header names and a fresh request ID.",
+          "exported": true,
+          "async": false,
+          "throws": false,
+          "params": [
+            {
+              "name": "method",
+              "kind": "field",
+              "type": "Text"
+            },
+            {
+              "name": "path",
+              "kind": "field",
+              "type": "Text"
+            },
+            {
+              "name": "query",
+              "kind": "field",
+              "type": "Table[Text]"
+            },
+            {
+              "name": "headers",
+              "kind": "field",
+              "type": "Table[Text]"
+            },
+            {
+              "name": "upgrade",
+              "kind": "field",
+              "type": "Bool"
+            },
+            {
+              "name": "id",
+              "kind": "field",
+              "type": "Text"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 161,
+              "line": 3,
+              "column": 10
+            },
+            "end": {
+              "offset": 165,
+              "line": 3,
+              "column": 14
+            }
+          }
+        },
+        {
+          "name": "listen",
+          "kind": "fn",
+          "node": 22,
+          "result": "Unit",
+          "signature": "pub native async fn listen(port: Int, handler: Job[Exchange, Unit])!",
+          "description": "Bind the HTTP driver. Port zero requests a free port. Wait for shutdown.",
+          "exported": true,
+          "async": true,
+          "throws": true,
+          "params": [
+            {
+              "name": "port",
+              "kind": "param",
+              "type": "Int"
+            },
+            {
+              "name": "handler",
+              "kind": "param",
+              "type": "Job[Exchange, Unit]"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 371,
+              "line": 13,
+              "column": 21
+            },
+            "end": {
+              "offset": 377,
+              "line": 13,
+              "column": 27
+            }
+          }
+        },
+        {
+          "name": "head",
+          "kind": "fn",
+          "node": 26,
+          "result": "Head",
+          "signature": "pub native fn head(x: Exchange) -> Head",
+          "description": "Read request metadata without consuming the body.",
+          "exported": true,
+          "async": false,
+          "throws": false,
+          "params": [
+            {
+              "name": "x",
+              "kind": "param",
+              "type": "Exchange"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 488,
+              "line": 16,
+              "column": 15
+            },
+            "end": {
+              "offset": 492,
+              "line": 16,
+              "column": 19
+            }
+          }
+        },
+        {
+          "name": "read_body",
+          "kind": "fn",
+          "node": 32,
+          "result": "Text",
+          "signature": "pub native async fn read_body(x: Exchange, limit: Int) -> Text!",
+          "description": "Consume a UTF-8 body once. The caller supplies a byte limit up to 1 MiB.",
+          "exported": true,
+          "async": true,
+          "throws": true,
+          "params": [
+            {
+              "name": "x",
+              "kind": "param",
+              "type": "Exchange"
+            },
+            {
+              "name": "limit",
+              "kind": "param",
+              "type": "Int"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 611,
+              "line": 19,
+              "column": 21
+            },
+            "end": {
+              "offset": 620,
+              "line": 19,
+              "column": 30
+            }
+          }
+        },
+        {
+          "name": "respond",
+          "kind": "fn",
+          "node": 42,
+          "result": "Unit",
+          "signature": "pub native fn respond(x: Exchange, status: Int, headers: Table[Text], body: Text)!",
+          "description": "Commit headers and the complete text body for a buffered response.",
+          "exported": true,
+          "async": false,
+          "throws": true,
+          "params": [
+            {
+              "name": "x",
+              "kind": "param",
+              "type": "Exchange"
+            },
+            {
+              "name": "status",
+              "kind": "param",
+              "type": "Int"
+            },
+            {
+              "name": "headers",
+              "kind": "param",
+              "type": "Table[Text]"
+            },
+            {
+              "name": "body",
+              "kind": "param",
+              "type": "Text"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 740,
+              "line": 22,
+              "column": 15
+            },
+            "end": {
+              "offset": 747,
+              "line": 22,
+              "column": 22
+            }
+          }
+        },
+        {
+          "name": "begin",
+          "kind": "fn",
+          "node": 50,
+          "result": "Unit",
+          "signature": "pub native fn begin(x: Exchange, status: Int, headers: Table[Text])!",
+          "description": "Commit response headers for a stream.",
+          "exported": true,
+          "async": false,
+          "throws": true,
+          "params": [
+            {
+              "name": "x",
+              "kind": "param",
+              "type": "Exchange"
+            },
+            {
+              "name": "status",
+              "kind": "param",
+              "type": "Int"
+            },
+            {
+              "name": "headers",
+              "kind": "param",
+              "type": "Table[Text]"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 865,
+              "line": 25,
+              "column": 15
+            },
+            "end": {
+              "offset": 870,
+              "line": 25,
+              "column": 20
+            }
+          }
+        },
+        {
+          "name": "write",
+          "kind": "fn",
+          "node": 55,
+          "result": "Unit",
+          "signature": "pub native async fn write(x: Exchange, chunk: Text)!",
+          "description": "Write a text chunk and wait for backpressure to clear.",
+          "exported": true,
+          "async": true,
+          "throws": true,
+          "params": [
+            {
+              "name": "x",
+              "kind": "param",
+              "type": "Exchange"
+            },
+            {
+              "name": "chunk",
+              "kind": "param",
+              "type": "Text"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 999,
+              "line": 28,
+              "column": 21
+            },
+            "end": {
+              "offset": 1004,
+              "line": 28,
+              "column": 26
+            }
+          }
+        },
+        {
+          "name": "end",
+          "kind": "fn",
+          "node": 58,
+          "result": "Unit",
+          "signature": "pub native fn end(x: Exchange)!",
+          "description": "Complete an open response stream.",
+          "exported": true,
+          "async": false,
+          "throws": true,
+          "params": [
+            {
+              "name": "x",
+              "kind": "param",
+              "type": "Exchange"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 1084,
+              "line": 31,
+              "column": 15
+            },
+            "end": {
+              "offset": 1087,
+              "line": 31,
+              "column": 18
+            }
+          }
+        },
+        {
+          "name": "started",
+          "kind": "fn",
+          "node": 62,
+          "result": "Bool",
+          "signature": "pub native fn started(x: Exchange) -> Bool",
+          "description": "Test whether response headers or a socket upgrade have been committed.",
+          "exported": true,
+          "async": false,
+          "throws": false,
+          "params": [
+            {
+              "name": "x",
+              "kind": "param",
+              "type": "Exchange"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 1191,
+              "line": 34,
+              "column": 15
+            },
+            "end": {
+              "offset": 1198,
+              "line": 34,
+              "column": 22
+            }
+          }
+        },
+        {
+          "name": "decode_part",
+          "kind": "fn",
+          "node": 66,
+          "result": "Text",
+          "signature": "pub native fn decode_part(encoded: Text) -> Text!",
+          "description": "Decode one percent-encoded URL component and reject control characters.",
+          "exported": true,
+          "async": false,
+          "throws": true,
+          "params": [
+            {
+              "name": "encoded",
+              "kind": "param",
+              "type": "Text"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 1310,
+              "line": 37,
+              "column": 15
+            },
+            "end": {
+              "offset": 1321,
+              "line": 37,
+              "column": 26
+            }
+          }
+        },
+        {
+          "name": "encode_part",
+          "kind": "fn",
+          "node": 70,
+          "result": "Text",
+          "signature": "pub native fn encode_part(part: Text) -> Text",
+          "description": "Percent-encode one URL component.",
+          "exported": true,
+          "async": false,
+          "throws": false,
+          "params": [
+            {
+              "name": "part",
+              "kind": "param",
+              "type": "Text"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 1398,
+              "line": 40,
+              "column": 15
+            },
+            "end": {
+              "offset": 1409,
+              "line": 40,
+              "column": 26
+            }
+          }
+        },
+        {
+          "name": "upgrade",
+          "kind": "fn",
+          "node": 74,
+          "result": "Socket",
+          "signature": "pub native async fn upgrade(x: Exchange) -> Socket!",
+          "description": "Accept a valid same-host WebSocket upgrade or fail.",
+          "exported": true,
+          "async": true,
+          "throws": true,
+          "params": [
+            {
+              "name": "x",
+              "kind": "param",
+              "type": "Exchange"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 1506,
+              "line": 43,
+              "column": 21
+            },
+            "end": {
+              "offset": 1513,
+              "line": 43,
+              "column": 28
+            }
+          }
+        },
+        {
+          "name": "read_frame",
+          "kind": "fn",
+          "node": 78,
+          "result": "Text",
+          "signature": "pub native async fn read_frame(socket: Socket) -> Text!",
+          "description": "Wait for a UTF-8 socket message. Only one pending reader is allowed.",
+          "exported": true,
+          "async": true,
+          "throws": true,
+          "params": [
+            {
+              "name": "socket",
+              "kind": "param",
+              "type": "Socket"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 1631,
+              "line": 46,
+              "column": 21
+            },
+            "end": {
+              "offset": 1641,
+              "line": 46,
+              "column": 31
+            }
+          }
+        },
+        {
+          "name": "write_frame",
+          "kind": "fn",
+          "node": 83,
+          "result": "Unit",
+          "signature": "pub native async fn write_frame(socket: Socket, text: Text)!",
+          "description": "Send one UTF-8 message of at most 64 KiB subject to socket backpressure.",
+          "exported": true,
+          "async": true,
+          "throws": true,
+          "params": [
+            {
+              "name": "socket",
+              "kind": "param",
+              "type": "Socket"
+            },
+            {
+              "name": "text",
+              "kind": "param",
+              "type": "Text"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 1764,
+              "line": 49,
+              "column": 21
+            },
+            "end": {
+              "offset": 1775,
+              "line": 49,
+              "column": 32
+            }
+          }
+        },
+        {
+          "name": "close_socket",
+          "kind": "fn",
+          "node": 86,
+          "result": "Unit",
+          "signature": "pub native fn close_socket(socket: Socket)",
+          "description": "Begin a normal WebSocket close.",
+          "exported": true,
+          "async": false,
+          "throws": false,
+          "params": [
+            {
+              "name": "socket",
+              "kind": "param",
+              "type": "Socket"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 1855,
+              "line": 52,
+              "column": 15
+            },
+            "end": {
+              "offset": 1867,
+              "line": 52,
+              "column": 27
+            }
+          }
+        },
+        {
+          "name": "setting",
+          "kind": "fn",
+          "node": 92,
+          "result": "Text",
+          "signature": "pub native fn setting(key: Text, fallback: Text) -> Text",
+          "description": "Read an allowed nonsecret environment setting, using a fallback when absent.",
+          "exported": true,
+          "async": false,
+          "throws": false,
+          "params": [
+            {
+              "name": "key",
+              "kind": "param",
+              "type": "Text"
+            },
+            {
+              "name": "fallback",
+              "kind": "param",
+              "type": "Text"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 1979,
+              "line": 55,
+              "column": 15
+            },
+            "end": {
+              "offset": 1986,
+              "line": 55,
+              "column": 22
+            }
+          }
+        },
+        {
+          "name": "secret_matches",
+          "kind": "fn",
+          "node": 98,
+          "result": "Bool",
+          "signature": "pub native fn secret_matches(key: Text, presented: Text) -> Bool",
+          "description": "Compare a supplied token with a configured BRIN_TOKEN_ secret of 24 bytes or more.",
+          "exported": true,
+          "async": false,
+          "throws": false,
+          "params": [
+            {
+              "name": "key",
+              "kind": "param",
+              "type": "Text"
+            },
+            {
+              "name": "presented",
+              "kind": "param",
+              "type": "Text"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 2123,
+              "line": 58,
+              "column": 15
+            },
+            "end": {
+              "offset": 2137,
+              "line": 58,
+              "column": 29
+            }
+          }
+        },
+        {
+          "name": "log",
+          "kind": "fn",
+          "node": 101,
+          "result": "Unit",
+          "signature": "pub native fn log(line: Text)",
+          "description": "Write one line to standard error. Encode structured events and omit sensitive data.",
+          "exported": true,
+          "async": false,
+          "throws": false,
+          "params": [
+            {
+              "name": "line",
+              "kind": "param",
+              "type": "Text"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 2276,
+              "line": 61,
+              "column": 15
+            },
+            "end": {
+              "offset": 2279,
+              "line": 61,
+              "column": 18
+            }
+          }
+        },
+        {
+          "name": "checksum",
+          "kind": "fn",
+          "node": 105,
+          "result": "Text",
+          "signature": "pub native fn checksum(text: Text) -> Text",
+          "description": "Return the hexadecimal SHA-256 digest of UTF-8 text for integrity checks.",
+          "exported": true,
+          "async": false,
+          "throws": false,
+          "params": [
+            {
+              "name": "text",
+              "kind": "param",
+              "type": "Text"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 2384,
+              "line": 64,
+              "column": 15
+            },
+            "end": {
+              "offset": 2392,
+              "line": 64,
+              "column": 23
+            }
+          }
+        },
+        {
+          "name": "read_file",
+          "kind": "fn",
+          "node": 109,
+          "result": "Text",
+          "signature": "pub native async fn read_file(name: Text) -> Text!",
+          "description": "Read one regular UTF-8 file under BRIN_FILES using a validated basename.",
+          "exported": true,
+          "async": true,
+          "throws": true,
+          "params": [
+            {
+              "name": "name",
+              "kind": "param",
+              "type": "Text"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 2510,
+              "line": 67,
+              "column": 21
+            },
+            "end": {
+              "offset": 2519,
+              "line": 67,
+              "column": 30
+            }
+          }
+        },
+        {
+          "name": "write_file",
+          "kind": "fn",
+          "node": 114,
+          "result": "Unit",
+          "signature": "pub native async fn write_file(name: Text, data: Text)!",
+          "description": "Atomically replace a UTF-8 file of up to 1 MiB under BRIN_FILES.",
+          "exported": true,
+          "async": true,
+          "throws": true,
+          "params": [
+            {
+              "name": "name",
+              "kind": "param",
+              "type": "Text"
+            },
+            {
+              "name": "data",
+              "kind": "param",
+              "type": "Text"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 2630,
+              "line": 70,
+              "column": 21
+            },
+            "end": {
+              "offset": 2640,
+              "line": 70,
+              "column": 31
+            }
+          }
+        },
+        {
+          "name": "open_db",
+          "kind": "fn",
+          "node": 118,
+          "result": "Connection",
+          "signature": "pub native async fn open_db(name: Text) -> Connection!",
+          "description": "Start one SQLite worker for a basename in BRIN_DATA or for an in-memory database.",
+          "exported": true,
+          "async": true,
+          "throws": true,
+          "params": [
+            {
+              "name": "name",
+              "kind": "param",
+              "type": "Text"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 2772,
+              "line": 73,
+              "column": 21
+            },
+            "end": {
+              "offset": 2779,
+              "line": 73,
+              "column": 28
+            }
+          }
+        },
+        {
+          "name": "close_db",
+          "kind": "fn",
+          "node": 121,
+          "result": "Unit",
+          "signature": "pub native async fn close_db(db: Connection)!",
+          "description": "Close the SQLite connection and release its worker.",
+          "exported": true,
+          "async": true,
+          "throws": true,
+          "params": [
+            {
+              "name": "db",
+              "kind": "param",
+              "type": "Connection"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 2883,
+              "line": 76,
+              "column": 21
+            },
+            "end": {
+              "offset": 2891,
+              "line": 76,
+              "column": 29
+            }
+          }
+        },
+        {
+          "name": "sql_script",
+          "kind": "fn",
+          "node": 126,
+          "result": "Unit",
+          "signature": "pub native async fn sql_script(db: Connection, script: Text)!",
+          "description": "Execute trusted SQL statements without parameters. Use for migrations only.",
+          "exported": true,
+          "async": true,
+          "throws": true,
+          "params": [
+            {
+              "name": "db",
+              "kind": "param",
+              "type": "Connection"
+            },
+            {
+              "name": "script",
+              "kind": "param",
+              "type": "Text"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 3009,
+              "line": 79,
+              "column": 21
+            },
+            "end": {
+              "offset": 3019,
+              "line": 79,
+              "column": 31
+            }
+          }
+        },
+        {
+          "name": "sql_run",
+          "kind": "fn",
+          "node": 135,
+          "result": "Int",
+          "signature": "pub native async fn sql_run(db: Connection, sql: Text, args: List[Text]) -> Int!",
+          "description": "Bind text parameters to a SQL statement and return the affected row count.",
+          "exported": true,
+          "async": true,
+          "throws": true,
+          "params": [
+            {
+              "name": "db",
+              "kind": "param",
+              "type": "Connection"
+            },
+            {
+              "name": "sql",
+              "kind": "param",
+              "type": "Text"
+            },
+            {
+              "name": "args",
+              "kind": "param",
+              "type": "List[Text]"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 3150,
+              "line": 82,
+              "column": 21
+            },
+            "end": {
+              "offset": 3157,
+              "line": 82,
+              "column": 28
+            }
+          }
+        },
+        {
+          "name": "sql_rows",
+          "kind": "fn",
+          "node": 144,
+          "result": "Text",
+          "signature": "pub native async fn sql_rows(db: Connection, sql: Text, args: List[Text]) -> Text!",
+          "description": "Bind text parameters and return up to 10000 rows as a JSON array.",
+          "exported": true,
+          "async": true,
+          "throws": true,
+          "params": [
+            {
+              "name": "db",
+              "kind": "param",
+              "type": "Connection"
+            },
+            {
+              "name": "sql",
+              "kind": "param",
+              "type": "Text"
+            },
+            {
+              "name": "args",
+              "kind": "param",
+              "type": "List[Text]"
+            }
+          ],
+          "span": {
+            "file": 0,
+            "start": {
+              "offset": 3301,
+              "line": 85,
+              "column": 21
+            },
+            "end": {
+              "offset": 3309,
+              "line": 85,
+              "column": 29
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "diagnostics": []
+}

@@ -14,14 +14,14 @@ const help = [
   '  brin grammar --signature "fn inc(x: Int) -> Int"',
   '  brin lsp [--root DIRECTORY]',
   '  brin mcp [--root DIRECTORY] [--write] [--allow-run]',
-  '  brin doc [MODULE or FILE] [--public]',
+  '  brin doc [MODULE or FILE] [--public] [--symbol NAME]',
   '  brin fmt FILE [--write | --check] [--json]',
   '  brin lint|fix FILE [--json] [--apply]',
   '  brin edit FILE --node N --revision HASH --replace TEXT [--apply]',
   '  brin rename FILE --node N --revision HASH --name IDENTIFIER [--apply]',
   '  brin pkg add NAME FILE.brin | install | list | verify | remove NAME',
   '  brin check|ast|build|run|debug|test [FILE or DIRECTORY] [--json]',
-  '  brin build FILE -o server.mjs',
+  '  brin build FILE -o server.mjs [--no-map]',
   '  brin run FILE -- ARGS...',
   '  brin debug FILE [--inspect]',
   '  brin test FILE [--json]'
@@ -34,8 +34,8 @@ export function parseArgs(args) {
   for (let i = 0; i < args.length; i++) {
     const x = args[i]
     if (x === '--') { rest = args.slice(i + 1); break }
-    if (['--json','--allow-run','--api','--inspect','--write','--check','--apply','--public'].includes(x)) flags[x.slice(2)] = true
-    else if (['-o','--signature','--out','--node','--replace','--revision','--name','--root'].includes(x)) {
+    if (['--json','--allow-run','--api','--inspect','--write','--check','--apply','--public','--no-map'].includes(x)) flags[x.slice(2)] = true
+    else if (['-o','--signature','--out','--node','--replace','--revision','--name','--root','--symbol'].includes(x)) {
       if (i + 1 === args.length) throw Error('Missing value for ' + x)
       flags[x === '-o' ? 'out' : x.slice(2)] = args[++i]
     } else if (x.startsWith('-')) throw Error('Unknown option: ' + x)
@@ -112,7 +112,7 @@ export async function main(argv) {
     return 0
   }
   if (cmd === 'doc') {
-    const doc = publicDocs(path ? libraryFile(path) : findEntry('.'),{ all:!flags.public, entryOnly:true })
+    const doc = publicDocs(path ? libraryFile(path) : findEntry('.'),{ all:!flags.public, entryOnly:true, symbol:flags.symbol })
     console.log(JSON.stringify(doc))
     return doc.ok ? 0 : 1
   }
@@ -156,7 +156,7 @@ export async function main(argv) {
   const file = save ? resolve(flags.out ?? join(dirname(entry), '.brindle', input.entry + '.mjs'))
     : join(dirname(entry), '.brindle', cmd + '-' + randomUUID() + '.mjs')
   if (!file.endsWith('.mjs')) throw Error('Build output must end in .mjs')
-  atomicWrite(file, artifact(input, output))
+  atomicWrite(file, artifact(input, output, {sourceMap: !flags['no-map']}))
   if (save) {
     console.log(flags.json ? JSON.stringify({ok:true, file, revision:output.revision}) : file)
     return 0

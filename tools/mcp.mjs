@@ -17,16 +17,16 @@ function tool(name,description,props,required=['path'],write=false) {
 const resources = ['core','io','brook','db','cache'].map(name=>({
   name,uri:'brin://lib/'+name,description:'Public ' + name + ' signatures',mimeType:'application/json'
 }))
-function resource(name) {
+function resource(name,symbol) {
   if (!resources.find(r=>r.name===name)) throw Error('Unknown standard module')
-  return publicDocs(join(lib,name+'.brin'),{entryOnly:true})
+  return publicDocs(join(lib,name+'.brin'),{entryOnly:true,symbol})
 }
 
 function tools(write, run) {
   const available = [
     tool('check','Type check a module graph and return precise diagnostics.',{path}),
     tool('lint','Check and lint an entry module.',{path}),
-    tool('doc','Inspect declarations in a project file or a standard module.',{path,module:{type:'string',enum:resources.map(r=>r.name)}},[]),
+    tool('doc','Inspect declarations in a project file or a standard module.',{path,symbol:string,module:{type:'string',enum:resources.map(r=>r.name)}},[]),
     tool('ast','List typed entry nodes or inspect one node and its children.',{path,node}),
     tool('fmt','Preview canonical formatting.',{path}),
     tool('fix','Preview or apply verified compiler fixes.',{path,apply:boolean},['path'],write),
@@ -57,14 +57,14 @@ export async function mcp(base, {write=false, run=false}={}) {
         throw Error('Invalid '+k)
     }
     const cmd = name.slice(5)
-    if (cmd==='doc' && args.module) return resource(args.module)
+    if (cmd==='doc' && args.module) return resource(args.module,args.symbol)
     if (args.apply && !write) throw Error('Start brin mcp with --write to apply edits')
     const file = projectPath(directory,args.path,cmd==='new')
     if (cmd==='check' || cmd==='lint') {
       const {output} = analyze(file,cmd)
       return {ok:output.ok,files:output.files,revision:output.revision,diagnostics:output.diagnostics}
     }
-    if (cmd==='doc') return publicDocs(file,{all:true,entryOnly:true})
+    if (cmd==='doc') return publicDocs(file,{all:true,entryOnly:true,symbol:args.symbol})
     if (cmd==='ast') {
       const {output:r} = analyze(file,'ast')
       const nodes = []

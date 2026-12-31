@@ -1,6 +1,7 @@
 // Brook 0.1. Routes, middleware and transport policy are ordinary Brindle.
 use io
 
+// Per-request data. Use state for middleware and params for decoded path captures.
 pub type Request {
   exchange: Exchange,
   method: Text,
@@ -13,6 +14,7 @@ pub type Request {
   id: Text
 }
 
+// A buffered response with a status, media type, text body and mutable header table.
 pub type Reply { status: Int, media: Text, body: Text, headers: Table[Text] }
 
 type Route {
@@ -25,6 +27,7 @@ type Route {
   status: Int
 }
 
+// Route table, hooks and credential configuration. Construct with app().
 pub type App {
   routes: Table[Route],
   dynamic: Table[Route],
@@ -38,6 +41,7 @@ pub type App {
 type Access { kind: Text, id: Text, method: Text, route: Text, status: Int, ms: Int }
 type Problem { error: Text, message: Text, request_id: Text }
 
+// Start an empty application with access logging enabled unless BRIN_LOG is off.
 pub fn app() -> App {
   return App(
     routes: table[Route](),
@@ -50,34 +54,42 @@ pub fn app() -> App {
   )
 }
 
+// Construct a buffered reply using an explicit media type.
 pub fn reply(status: Int, media: Text, body: Text) -> Reply {
   return Reply(status: status, media: media, body: body, headers: table[Text]())
 }
 
+// Construct a UTF-8 plain text reply.
 pub fn text(status: Int, value: Text) -> Reply {
   return reply(status, "text/plain; charset=utf-8", value)
 }
 
+// Construct a JSON reply from a statically checked wire value.
 pub fn json[T: Json](status: Int, value: T) -> Reply {
   return reply(status, "application/json; charset=utf-8", encode(value))
 }
 
+// Construct a 204 reply without a body.
 pub fn empty() -> Reply {
   return reply(204, "text/plain", "")
 }
 
+// Read a required decoded path segment or fail with missing.
 pub fn param(req: Request, key: Text) -> Text! {
   return lookup(req.params, key)?
 }
 
+// Look up a header without regard to case. Missing headers return empty text.
 pub fn header(req: Request, name: Text) -> Text {
   return get_or(req.headers, lower(name), "")
 }
 
+// Read a decoded query parameter or return the supplied fallback.
 pub fn query(req: Request, name: Text, fallback: Text) -> Text {
   return get_or(req.query, name, fallback)
 }
 
+// Register a named request hook after authorization and before the controller.
 pub fn before(app: App, name: Text, middleware: Job[Request, Unit])! {
   if has(app.before_hooks, name) {
     fail Error(code: "duplicate", message: "Duplicate middleware")
@@ -85,6 +97,7 @@ pub fn before(app: App, name: Text, middleware: Job[Request, Unit])! {
   put(app.before_hooks, name, middleware)
 }
 
+// Register a named transformation of successful buffered replies.
 pub fn after(app: App, name: Text, middleware: Job[Request, Reply, Reply])! {
   if has(app.after_hooks, name) {
     fail Error(code: "duplicate", message: "Duplicate middleware")
@@ -104,6 +117,7 @@ fn route_key(method: Text, path: Text) -> Text {
   return method + " " + path
 }
 
+// Require a known role for an existing method and pattern. Register credentials first.
 pub fn protect(app: App, method: Text, pattern: Text, role: Text)! {
   let key = route_key(method, pattern)
   if !has(app.routes, key) || !has(app.credentials, role) || has(app.roles, key) {
@@ -211,10 +225,12 @@ fn register(app: App, method: Text, pattern: Text, handler: Job[Request, Reply],
   put(app.routes, key, route)
 }
 
+// Register a low-level handler with custom status, body or streaming behavior.
 pub fn route(app: App, method: Text, pattern: Text, handler: Job[Request, Reply])! {
   register(app, method, pattern, handler, "", "", 200)?
 }
 
+// Register an asynchronous GET controller returning a typed JSON response.
 pub fn get[O: Json](app: App, pattern: Text, controller: Job[Request, O])! {
   let invoke = async fn(req: Request) -> Reply! {
     let result = await controller(req)?
@@ -223,6 +239,7 @@ pub fn get[O: Json](app: App, pattern: Text, controller: Job[Request, O])! {
   register(app, "GET", pattern, invoke, "", schema[O](), 200)?
 }
 
+// Consume a UTF-8 application/json body of at most 64 KiB and validate it against T.
 pub async fn body[T: Json](req: Request) -> T! {
   let parts = split(lower(header(req, "content-type")), ";")
   let media = trim(at(parts, 0)?)
@@ -248,14 +265,17 @@ fn data_route[I: Json, O: Json](app: App, method: Text, pattern: Text, status: I
   register(app, method, pattern, invoke, schema[I](), schema[O](), status)?
 }
 
+// Register a JSON POST controller with typed input and a 201 result.
 pub fn post[I: Json, O: Json](app: App, pattern: Text, controller: Job[Request, I, O])! {
   data_route(app, "POST", pattern, 201, controller)?
 }
 
+// Register a JSON PUT controller with typed input and a 200 result.
 pub fn put_json[I: Json, O: Json](app: App, pattern: Text, controller: Job[Request, I, O])! {
   data_route(app, "PUT", pattern, 200, controller)?
 }
 
+// Register a JSON PATCH controller with typed input and a 200 result.
 pub fn patch[I: Json, O: Json](app: App, pattern: Text, controller: Job[Request, I, O])! {
   data_route(app, "PATCH", pattern, 200, controller)?
 }
@@ -395,29 +415,35 @@ fn send_reply(x: Exchange, result: Reply, id: Text)! {
   io.respond(x, result.status, result.headers, result.body)?
 }
 
+// Begin a status 200 response with secure headers and the chosen media type.
 pub fn start_stream(req: Request, media: Text)! {
   let headers = table[Text]()
   security(headers, media, req.id)
   io.begin(req.exchange, 200, headers)?
 }
 
+// Write one text chunk, waiting for downstream capacity.
 pub async fn chunk(req: Request, data: Text)! {
   await io.write(req.exchange, data)?
 }
 
+// End an active stream and return a reply marker for the controller.
 pub fn finish(req: Request) -> Reply! {
   io.end(req.exchange)?
   return text(200, "")
 }
 
+// Begin a UTF-8 server-sent events stream.
 pub fn start_events(req: Request)! {
   start_stream(req, "text/event-stream; charset=utf-8")?
 }
 
+// Emit one JSON-encoded server-sent data event and wait for downstream capacity.
 pub async fn event[T: Json](req: Request, data: T)! {
   await chunk(req, "data: " + encode(data) + "\n\n")?
 }
 
+// Register an upgraded text socket controller. Use method WS for role protection.
 pub fn websocket(app: App, pattern: Text, handler: Job[Request, Socket, Unit])! {
   let invoke = async fn(req: Request) -> Reply! {
     let socket = await io.upgrade(req.exchange)?
@@ -435,6 +461,7 @@ pub fn websocket(app: App, pattern: Text, handler: Job[Request, Socket, Unit])! 
   route(app, "WS", pattern, invoke)?
 }
 
+// Read a validated text file and serve it as a download.
 pub async fn download(name: Text) -> Reply! {
   let data = await io.read_file(name)?
   let result = text(200, data)
@@ -495,6 +522,7 @@ async fn dispatch(app: App, x: Exchange)! {
   }
 }
 
+// Serve requests on BRIN_HOST and the supplied port until shutdown.
 pub async fn listen(app: App, port: Int)! {
   let serve = async fn(x: Exchange)! {
     await dispatch(app, x)?
@@ -540,6 +568,7 @@ fn operation(route: Route, role: Text) -> Text! {
   return data + "},\"default\":{\"description\":\"Failure\"," + content(schema[Problem]()) + "}}}"
 }
 
+// Generate OpenAPI 3.1 JSON for currently registered HTTP routes and roles.
 pub fn openapi(app: App, title: Text, version: Text) -> Text! {
   let paths = table[List[Text]]()
   for key in keys(app.routes) {
@@ -562,6 +591,7 @@ pub fn openapi(app: App, title: Text, version: Text) -> Text! {
   return "{\"openapi\":\"3.1.0\",\"info\":" + info + ",\"components\":" + auth + ",\"paths\":{" + join(entries, ",") + "}}"
 }
 
+// Snapshot the current OpenAPI document as GET /openapi.json. Call after registering routes.
 pub fn docs(app: App, title: Text, version: Text)! {
   let spec = openapi(app, title, version)?
   let handler = async fn(_req: Request) -> Reply! {
@@ -572,7 +602,9 @@ pub fn docs(app: App, title: Text, version: Text)! {
 
 test "literal routes take priority and path values are decoded" {
   let a = app()
-  let handler = async fn(_req: Request) -> Reply! { return empty() }
+  let handler = async fn(_req: Request) -> Reply! {
+    return empty()
+  }
   route(a, "GET", "/book/:name", handler)?
   route(a, "GET", "/book/latest", handler)?
   let p = table[Text]()
@@ -583,7 +615,9 @@ test "literal routes take priority and path values are decoded" {
 
 test "overlapping dynamic routes do not depend on order" {
   let a = app()
-  let handler = async fn(_req: Request) -> Reply! { return empty() }
+  let handler = async fn(_req: Request) -> Reply! {
+    return empty()
+  }
   route(a, "GET", "/book/:id", handler)?
   try {
     route(a, "GET", "/book/:title", handler)?
@@ -592,6 +626,8 @@ test "overlapping dynamic routes do not depend on order" {
     assert e.code == "duplicate"
   }
 }
+
+// Register a DELETE controller returning a typed JSON result with status 200.
 pub fn delete[O: Json](app: App, pattern: Text, controller: Job[Request, O])! {
   let invoke = async fn(req: Request) -> Reply! {
     let result = await controller(req)?

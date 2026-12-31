@@ -9,7 +9,9 @@
   "scripts": {
     "build": "node tools/build.mjs",
     "test": "node --test --test-concurrency=1 tests/*.test.mjs",
-    "verify": "npm run build && npm test"
+    "docs": "node tools/docs.mjs",
+    "docs:check": "node tools/docs.mjs --check",
+    "verify": "npm run build && npm test && npm run docs:check"
   },
   "dependencies": {
     "ws": "8.23.4"
