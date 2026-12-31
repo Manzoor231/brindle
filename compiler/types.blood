@@ -1,0 +1,319 @@
+namespace brindle
+
+// Canonical types form a small language: scalar names, module.Record,
+// #<generic declaration id>, or Constructor[Arg,...]. Identifiers never
+// contain delimiters. Every use of a type variable refers to its binder.
+fn head_type(t: str) -> str {
+    let at = t.find("[") ?? t.len()
+    t[0..at].clone()
+}
+
+fn type_args(t: str) -> Vec<str> {
+    let parts: Vec<str> = []
+    let open = t.find("[") ?? t.len()
+    if open == t.len() { return move parts }
+    let start = open + 1
+    let level: u64 = 0
+    for i in start..t.len() {
+        let c = t.byte(i)
+        if level == 0 && (c == ',' || c == ']') {
+            parts.push(t[start..i].clone())
+            start = i + 1
+        } else if c == '[' {
+            level += 1
+        } else if c == ']' && level > 0 {
+            level -= 1
+        }
+    }
+    move parts
+}
+
+fn build_type(name: str, parts: Vec<str>) -> str {
+    if parts.is_empty() { return name.clone() }
+    "$name[${std.text.join(parts, ",")}]"
+}
+
+fn scalar(t: str) -> bool { t == "Int" || t == "Text" || t == "Bool" }
+
+fn callable(t: str) -> bool {
+    t == "Fn" || t == "Async" || t == "Throws" || t == "Job"
+}
+
+fn builtin(t: str) -> bool {
+    scalar(t) || callable(t) || t == "Unit" || t == "List" || t == "Table" ||
+        t == "Channel" || t == "Exchange" || t == "Socket" || t == "Connection"
+}
+
+fn fn_kind(is_async: bool, throws: bool) -> str {
+    if is_async {
+        if throws { "Job" } else { "Async" }
+    } else {
+        if throws { "Throws" } else { "Fn" }
+    }
+}
+
+fn variable(id: u64) -> str { "#$id" }
+
+fn specialize(ty: str, subs: Map<str, str>) -> str {
+    if !ty.contains("#") { return ty.clone() }
+    if ty.starts_with("#") { return subs.get(ty) ?? ty.clone() }
+    let parts = type_args(ty)
+    let args: Vec<str> = []
+    for part in parts { args.push(specialize(part, subs)) }
+    build_type(head_type(ty), args)
+}
+
+// Only the callee's parameters may be solved. A caller's type variable
+// remains rigid, even when it happens to have the same source spelling.
+fn infer(formal: str, actual: str, vars: Vec<str>, mut subs: Map<str, str>) {
+    if !formal.contains("#") { return }
+    if formal.starts_with("#") {
+        if vars.contains(formal) && !subs.contains(formal) {
+            subs.insert(formal.clone(), actual.clone())
+        }
+        return
+    }
+    if head_type(formal) != head_type(actual) { return }
+    let parts = type_args(formal)
+    let values = type_args(actual)
+    if parts.len() != values.len() { return }
+    for i in 0..parts.len() { infer(parts[i], values[i], vars, mut subs) }
+}
+
+fn type_size(ty: str, span: Span) fails { Problem } {
+    if ty.len() > 4096 {
+        fail problem(span, "T023", "Inferred type is too large", "Introduce a named record to simplify this type.")
+    }
+    let depth: u64 = 0
+    for i in 0..ty.len() {
+        if ty.byte(i) == '[' { depth += 1 }
+        if ty.byte(i) == ']' && depth > 0 { depth -= 1 }
+        if depth > 64 {
+            fail problem(span, "T023", "Inferred type is too deep", "Reduce nesting below 65 levels.")
+        }
+    }
+}
+
+fn require_type(span: Span, expected: str, actual: str) fails { Problem } {
+    if !expected.is_empty() && expected != actual {
+        fail problem(span, "T001", "Expected $expected, found $actual", "Return or pass a $expected value. Conversions must be explicit.")
+    }
+}
+
+struct Tree {
+    nodes: Vec<Node>
+    roots: Vec<u64>
+    modules: Vec<str>
+}
+
+struct Binding {
+    name: str
+    ty: str
+    id: u64
+    writable: bool = false
+}
+
+@derive(Copy)
+struct Mode {
+    awaited: bool = false
+    propagate: bool = false
+}
+
+struct Context {
+    result: str = "Unit"
+    is_async: bool = false
+    can_fail: bool = false
+    in_loop: bool = false
+    is_test: bool = false
+}
+
+struct Checker {
+    facts: Vec<Fact>
+    symbols: Map<str, u64> = Map.new()
+    imports: Map<str, u64> = Map.new()
+    locals: Vec<Binding> = []
+    generics: Map<str, str> = Map.new()
+    context: Context = Context {}
+    diagnostics: Vec<Problem> = []
+}
+
+fn Tree.qualified(tree: Tree, id: u64) -> str {
+    let n = tree.nodes[id]
+    "${tree.modules[n.span.file]}.${n.text}"
+}
+
+fn Tree.params(tree: Tree, id: u64, tag: str) -> Vec<u64> {
+    let result: Vec<u64> = []
+    for child in tree.nodes[id].kids {
+        if tree.nodes[child].tag == tag { result.push(child) }
+    }
+    move result
+}
+
+fn Tree.variables(tree: Tree, id: u64) -> Vec<str> {
+    let result: Vec<str> = []
+    for g in tree.params(id, "generic") { result.push(variable(g)) }
+    move result
+}
+
+fn Checker.find_local(c: Checker, name: str) -> u64 {
+    let i = c.locals.len()
+    while i > 0 {
+        i -= 1
+        if c.locals[i].name == name { return c.locals[i].id }
+    }
+    0
+}
+
+fn Checker.restore(mut c: Checker, saved: u64) {
+    while c.locals.len() > saved {
+        let _ = c.locals.pop() ?? break
+    }
+}
+
+fn bind_local(tree: Tree, mut c: Checker, id: u64, ty: str) fails { Problem } {
+    let n = tree.nodes[id]
+    let name = n.text.clone()
+    let owner = tree.modules[n.span.file]
+    if c.find_local(name) != 0 || c.imports.contains("$owner.$name") {
+        fail problem(n.site, "N003", "Name '$name' already in scope", "Choose a distinct name. Locals cannot shadow each other or module names.")
+    }
+    c.facts[id].ty = ty.clone()
+    c.locals.push(Binding { name: move name, id, ty: ty.clone(), writable: n.tag == "var" })
+}
+
+fn bind_generics(tree: Tree, mut c: Checker, id: u64) fails { Problem } {
+    c.generics = Map.new()
+    for g in tree.params(id, "generic") {
+        let node = tree.nodes[g]
+        if builtin(node.text) || c.generics.contains(node.text) {
+            fail problem(node.site, "N002", "Invalid type parameter '${node.text}'", "Use a fresh name such as T.")
+        }
+        c.generics.insert(node.text.clone(), variable(g))
+        c.facts[g].ty = variable(g)
+    }
+}
+
+fn collect(tree: Tree, input: Input, mut c: Checker) fails { Problem } {
+    let modules: Map<str, u64> = Map.new()
+    for root in tree.roots {
+        let n = tree.nodes[root]
+        if modules.contains(n.text) {
+            fail problem(n.site, "M002", "Duplicate module '${n.text}'", "Use one file per module name.")
+        }
+        modules.insert(n.text.clone(), root)
+    }
+    for root in tree.roots {
+        let owner = tree.nodes[root]
+        for id in owner.kids {
+            let item = tree.nodes[id]
+            let key = tree.qualified(id)
+            if item.tag == "test" { continue }
+            if c.symbols.contains(key) || c.imports.contains(key) {
+                fail problem(item.site, "N002", "Duplicate name '${item.text}'", "Rename one of the declarations or remove the duplicate import.")
+            }
+            if item.tag == "use" {
+                if item.text == owner.text || !modules.contains(item.text) {
+                    fail problem(item.site, "M003", "Cannot import '${item.text}'", "Use a sibling module, a locked package or a standard library module.")
+                }
+                c.imports.insert(key.clone(), id)
+                c.facts[id].target = modules.get(item.text) ?? 0
+                continue
+            }
+            if item.native && !input.sources[item.span.file].trusted {
+                fail problem(item.span, "M004", "Native declarations are reserved", "Call a standard library function instead.")
+            }
+            if builtin(item.text) || item.text == "Json" {
+                fail problem(item.site, "N002", "Reserved name '${item.text}'", "Use a name distinct from the built-in types.")
+            }
+            c.symbols.insert(key.clone(), id)
+        }
+    }
+}
+
+fn resolve_symbol(tree: Tree, c: Checker, site: Span, name: str) -> u64 fails { Problem } {
+    let owner = tree.modules[site.file]
+    let dot = name.find(".") ?? name.len()
+    if dot == name.len() {
+        let here = c.symbols.get("$owner.$name") ?? 0
+        if here != 0 { return here }
+        let core = c.symbols.get("core.$name") ?? 0
+        if core != 0 && tree.nodes[core].exposed { return core }
+        fail problem(site, "N001", "Unknown name '$name'", "Check spelling or qualify a public declaration with its imported module.")
+    }
+    let mod_name = name[0..dot]
+    if !c.imports.contains("$owner.$mod_name") {
+        fail problem(site, "M005", "Module '$mod_name' is not in scope", "Add use $mod_name at the top of this file.")
+    }
+    let target = c.symbols.get(name) ?? 0
+    if target == 0 || !tree.nodes[target].exposed {
+        fail problem(site, "M006", "No public declaration '$name'", "Inspect the module's public API with brin doc.")
+    }
+    target
+}
+
+fn resolve_type(tree: Tree, mut c: Checker, id: u64) -> str fails { Problem } {
+    if id == 0 { return "Unit" }
+    let n = tree.nodes[id]
+    let name = n.text.clone()
+    let arity = 0u64
+    if c.generics.contains(name) {
+        name = c.generics.get(name) ?? ""
+        c.facts[id].target = std.num.parse_u64(name[1..name.len()]) ?? 0
+    } else if builtin(name) {
+        if name == "List" || name == "Table" || name == "Channel" { arity = 1 }
+        if callable(name) { arity = std.num.max(1u64, n.kids.len()) }
+    } else {
+        let target = resolve_symbol(tree, c, n.site, name)?
+        if tree.nodes[target].tag != "type" {
+            fail problem(n.site, "T002", "'$name' is not a type", "Use a record or a built-in type.")
+        }
+        c.facts[id].target = target
+        name = tree.qualified(target)
+        arity = tree.params(target, "generic").len()
+    }
+    if arity != n.kids.len() {
+        fail problem(n.span, "T003", "'$name' expects $arity type arguments", "Provide type arguments in square brackets.")
+    }
+    let args: Vec<str> = []
+    for kid in n.kids { args.push(resolve_type(tree, mut c, kid)?) }
+    let ty = build_type(name, args)
+    type_size(ty, n.span)?
+    c.facts[id].ty = ty.clone()
+    move ty
+}
+
+fn signature(tree: Tree, mut c: Checker, id: u64) fails { Problem } {
+    let n = tree.nodes[id]
+    let parameters: Vec<str> = []
+    let seen: Vec<str> = []
+    for child in n.kids {
+        let item = tree.nodes[child]
+        if item.tag != "param" && item.tag != "field" { continue }
+        if item.tag == "field" && item.text == "then" {
+            fail problem(item.site, "T024", "Reserved field name then", "Choose another name. JavaScript promises reserve this method.")
+        }
+        if seen.contains(item.text) {
+            fail problem(item.site, "N002", "Repeated '${item.text}'", "Use distinct names in the same declaration.")
+        }
+        seen.push(item.text.clone())
+        let ty = resolve_type(tree, mut c, item.kids[0])?
+        c.facts[child].ty = ty.clone()
+        parameters.push(move ty)
+    }
+    if n.tag == "type" {
+        c.facts[id].ty = build_type(tree.qualified(id), tree.variables(id))
+    } else {
+        let result = resolve_type(tree, mut c, n.kids[n.kids.len() - 2])?
+        parameters.push(move result)
+        let ty = build_type(fn_kind(n.is_async, n.throws), parameters)
+        type_size(ty, n.site)?
+        c.facts[id].ty = move ty
+    }
+}
+
+test "unification traverses nested types while keeping the caller rigid" {
+    let map: Map<str, str> = Map.new()
+    infer("Job[List[#7],#9]", "Job[List[#3],Bool]", ["#7", "#9"], mut map)
+    assert specialize("Pair[#9,List[#7]]", map) == "Pair[Bool,List[#3]]"
+}

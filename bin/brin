@@ -1,0 +1,12 @@
+#!/usr/bin/env node
+import { main } from '../tools/cli.mjs'
+
+try {
+  process.exitCode = await main(process.argv.slice(2))
+} catch (error) {
+  const json = process.argv.includes('--json')
+  const message = error?.message ?? String(error)
+  if (json) console.log(JSON.stringify({version: 1, ok: false, error: {code: 'CLI', message}}))
+  else console.error('brin: ' + message)
+  process.exitCode = 2
+}

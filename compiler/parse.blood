@@ -1,0 +1,284 @@
+namespace brindle
+
+struct Parser {
+    tokens: Vec<Token> = []
+    pos: u64 = 0
+    depth: u64 = 0
+    nodes: Vec<Node> = []
+}
+
+fn reserved(s: str) -> bool {
+    match s {
+        "use" | "pub" | "native" | "async" | "fn" | "type" | "test" |
+        "let" | "var" | "if" | "else" | "for" | "in" | "while" | "return" |
+        "fail" | "try" | "catch" | "assert" | "await" | "all" |
+        "true" | "false" | "break" | "continue" => true
+        _ => false
+    }
+}
+
+fn Parser.at(p: Parser, s: str) -> bool {
+    let t = p.tokens[p.pos]
+    t.tag != "str" && t.text == s
+}
+
+fn Parser.eof(p: Parser) -> bool { p.tokens[p.pos].tag == "eof" }
+fn Parser.here(p: Parser) -> Span { p.tokens[p.pos].span }
+
+fn Parser.take(mut p: Parser) -> Token {
+    let t = p.tokens[p.pos].clone()
+    if !p.eof() { p.pos += 1 }
+    move t
+}
+
+fn Parser.eat(mut p: Parser, s: str) -> bool {
+    if !p.at(s) { return false }
+    p.pos += 1
+    true
+}
+
+fn Parser.require(mut p: Parser, s: str) fails { Problem } {
+    if !p.eat(s) {
+        let span = p.here()
+        let at = Span { file: span.file, start: span.start, end: span.start }
+        fail correction(span, "P001", "Expected '$s'", "Insert '$s' before this token.", at, s)
+    }
+}
+
+fn Parser.name(mut p: Parser) -> Token fails { Problem } {
+    let t = p.take()
+    if t.tag != "id" || reserved(t.text) {
+        fail problem(t.span, "P002", "Expected an identifier", "Use a name like items or User. Keywords are reserved.")
+    }
+    move t
+}
+
+fn Parser.enter(mut p: Parser) fails { Problem } {
+    p.depth += 1
+    if p.depth > 96 {
+        fail problem(p.here(), "P003", "Nesting exceeds 96 levels", "Extract a smaller function or type.")
+    }
+}
+
+fn Parser.add(mut p: Parser, move node: Node) -> u64 {
+    let id = p.nodes.len()
+    p.nodes.push(move node)
+    id
+}
+
+fn Parser.finish(mut p: Parser, move node: Node) -> u64 {
+    node.span = through(node.span, p.tokens[p.pos - 1].span)
+    p.add(move node)
+}
+
+fn leaf(tag: str, t: Token) -> Node {
+    Node { tag: tag.clone(), text: t.text.clone(), site: t.span, span: t.span }
+}
+
+fn Parser.type_ref(mut p: Parser) -> u64 fails { Problem } {
+    p.enter()?
+    let t = p.name()?
+    let node = leaf("typeRef", t)
+    if p.eat(".") {
+        let member = p.name()?
+        node.text.push(".")
+        node.text.push(member.text)
+        node.site = member.span
+    }
+    if p.eat("[") {
+        loop {
+            let item = p.type_ref()?
+            node.kids.push(item)
+            if !p.eat(",") || p.at("]") { break }
+        }
+        p.require("]")?
+    }
+    p.depth -= 1
+    p.finish(move node)
+}
+
+fn Parser.generics(mut p: Parser, mut node: Node) fails { Problem } {
+    if !p.eat("[") { return }
+    loop {
+        let t = p.name()?
+        let param = leaf("generic", t)
+        if p.eat(":") {
+            p.require("Json")?
+            param.json_bound = true
+        }
+        node.kids.push(p.finish(move param))
+        if !p.eat(",") || p.at("]") { break }
+    }
+    p.require("]")?
+}
+
+fn Parser.parameters(mut p: Parser, mut node: Node, tag: str, end: str) fails { Problem } {
+    while !p.at(end) {
+        let name = p.name()?
+        let field = leaf(tag, name)
+        p.require(":")?
+        let ty = p.type_ref()?
+        field.kids.push(ty)
+        node.kids.push(p.finish(move field))
+        if !p.eat(",") { break }
+    }
+    p.require(end)?
+}
+
+fn Parser.function(mut p: Parser, start: Span, exposed: bool, native: bool, is_async: bool, lambda: bool) -> u64 fails { Problem } {
+    let node = Node { tag: "fn", site: start, span: start, exposed, native, is_async }
+    if lambda {
+        node.tag = "lambda"
+    } else {
+        let name = p.name()?
+        node.site = name.span
+        node.text = name.text.clone()
+        p.generics(mut node)?
+    }
+    p.require("(")?
+    p.parameters(mut node, "param", ")")?
+    let ty = if p.eat("->") { p.type_ref()? } else { 0u64 }
+    node.kids.push(ty)
+    node.throws = p.eat("!")
+    let body = if native { 0u64 } else { p.block()? }
+    node.kids.push(body)
+    p.finish(move node)
+}
+
+fn Parser.declaration(mut p: Parser) -> u64 fails { Problem } {
+    let start = p.here()
+    if p.eat("use") {
+        let name = p.name()?
+        let node = leaf("use", name)
+        node.span = start
+        return p.finish(move node)
+    }
+    if p.eat("test") {
+        let name = p.take()
+        if name.tag != "str" || name.text.is_empty() {
+            fail problem(name.span, "P004", "A test needs a description", "Write test \"description\" { assert true }.")
+        }
+        let node = leaf("test", name)
+        node.span = start
+        node.is_async = true
+        node.throws = true
+        let body = p.block()?
+        node.kids.push(body)
+        return p.finish(move node)
+    }
+    let exposed = p.eat("pub")
+    if p.eat("type") {
+        let name = p.name()?
+        let node = leaf("type", name)
+        node.span = start
+        node.exposed = exposed
+        p.generics(mut node)?
+        p.require("{")?
+        p.parameters(mut node, "field", "}")?
+        return p.finish(move node)
+    }
+    let native = p.eat("native")
+    let is_async = p.eat("async")
+    if !p.eat("fn") {
+        fail problem(p.here(), "P005", "Expected a declaration", "Start a declaration with use, type, fn, async fn or test.")
+    }
+    p.function(start, exposed, native, is_async, false)?
+}
+
+fn Parser.separator(mut p: Parser) fails { Problem } {
+    if p.eat(";") || p.eof() || p.at("}") { return }
+    if p.tokens[p.pos - 1].span.end.line == p.here().start.line {
+        fail problem(p.here(), "P006", "Missing statement separator", "Start a new line or insert a semicolon.")
+    }
+}
+
+fn Parser.module_body(mut p: Parser, name: str) -> u64 fails { Problem } {
+    let span = p.here()
+    let node = Node { tag: "module", text: name.clone(), site: span, span }
+    while !p.eof() {
+        let decl = p.declaration()?
+        node.kids.push(decl)
+        p.separator()?
+    }
+    node.span = through(span, p.here())
+    p.add(move node)
+}
+
+fn Parser.block(mut p: Parser) -> u64 fails { Problem } {
+    p.enter()?
+    let span = p.here()
+    p.require("{")?
+    let node = Node { tag: "block", site: span, span }
+    while !p.at("}") && !p.eof() {
+        let stmt = p.statement()?
+        node.kids.push(stmt)
+        p.separator()?
+    }
+    p.require("}")?
+    p.depth -= 1
+    p.finish(move node)
+}
+
+fn Parser.statement(mut p: Parser) -> u64 fails { Problem } {
+    let span = p.here()
+    let node = Node { tag: "expr", site: span, span }
+    if p.at("let") || p.at("var") {
+        let kind = p.take()
+        let name = p.name()?
+        node.tag = kind.text.clone()
+        node.text = name.text.clone()
+        node.site = name.span
+        let ty = if p.eat(":") { p.type_ref()? } else { 0u64 }
+        node.kids.push(ty)
+        p.require("=")?
+        node.kids.push(p.expr(0)?)
+    } else if p.at("return") || p.at("fail") || p.at("assert") {
+        let t = p.take()
+        node.tag = t.text.clone()
+        if node.tag != "return" || (!p.at("}") && !p.at(";") && p.here().start.line == span.start.line) {
+            node.kids.push(p.expr(0)?)
+        }
+    } else if p.at("continue") || p.at("break") {
+        let t = p.take()
+        node.tag = t.text.clone()
+    } else if p.at("if") || p.at("while") {
+        let t = p.take()
+        node.tag = t.text.clone()
+        node.kids.push(p.expr(0)?)
+        node.kids.push(p.block()?)
+        if node.tag == "if" && p.eat("else") {
+            if p.at("if") {
+                p.enter()?
+                node.kids.push(p.statement()?)
+                p.depth -= 1
+            } else {
+                node.kids.push(p.block()?)
+            }
+        }
+    } else if p.eat("for") {
+        node.tag = "for"
+        let name = p.name()?
+        node.text = name.text.clone()
+        node.site = name.span
+        p.require("in")?
+        node.kids.push(p.expr(0)?)
+        node.kids.push(p.block()?)
+    } else if p.eat("try") {
+        node.tag = "try"
+        node.kids.push(p.block()?)
+        p.require("catch")?
+        let name = p.name()?
+        node.text = name.text.clone()
+        node.site = name.span
+        node.kids.push(p.block()?)
+    } else if p.tokens[p.pos].tag == "id" && p.tokens[p.pos + 1].text == "=" && p.tokens[p.pos + 1].tag == "punct" {
+        node.tag = "assign"
+        let name = p.name()?
+        node.text = name.text.clone()
+        p.require("=")?
+        node.kids.push(p.expr(0)?)
+    } else {
+        node.kids.push(p.expr(0)?)
+    }
+    p.finish(move node)
+}

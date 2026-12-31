@@ -1,0 +1,12 @@
+node_modules/
+.blood/
+.build/
+*.tmp
+.env
+*.sqlite*
+.brindle/
+*.gguf
+**/__pycache__/
+*.pyc
+bench/runs/
+node_modules

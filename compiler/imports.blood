@@ -1,0 +1,12 @@
+namespace brindle
+
+fn dependencies(src: Source, file: u64) -> Vec<str> fails { Problem } {
+    let result: Vec<str> = []
+    let tokens = lex(src.source, file, false)?
+    for i in 1..tokens.len() {
+        if tokens[i - 1].tag == "id" && tokens[i - 1].text == "use" && tokens[i].tag == "id" {
+            result.push(tokens[i].text.clone())
+        }
+    }
+    move result
+}

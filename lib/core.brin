@@ -1,0 +1,63 @@
+// Implicit prelude. Handles and tables cannot be decoded from JSON.
+pub type Error { code: Text, message: Text }
+
+pub native fn print(value: Text)
+pub native fn encode[T: Json](value: T) -> Text
+pub native fn decode[T: Json](source: Text) -> T!
+pub native fn schema[T: Json]() -> Text
+pub native fn show(n: Int) -> Text
+pub native fn parse_int(s: Text) -> Int!
+pub native fn length(s: Text) -> Int
+pub native fn bytes(s: Text) -> Int
+pub native fn trim(s: Text) -> Text
+pub native fn lower(s: Text) -> Text
+pub native fn upper(s: Text) -> Text
+pub native fn starts(s: Text, prefix: Text) -> Bool
+pub native fn ends(s: Text, suffix: Text) -> Bool
+pub native fn contains(s: Text, part: Text) -> Bool
+pub native fn split(s: Text, separator: Text) -> List[Text]
+pub native fn join(parts: List[Text], separator: Text) -> Text
+pub native fn slice(s: Text, start: Int, end: Int) -> Text!
+pub native fn size[T](xs: List[T]) -> Int
+pub native fn at[T](xs: List[T], index: Int) -> T!
+pub native fn append[T](xs: List[T], value: T) -> List[T]
+pub native fn concat[T](xs: List[T], ys: List[T]) -> List[T]
+pub native fn table[T]() -> Table[T]
+pub native fn put[T](items: Table[T], key: Text, value: T)
+pub native fn remove[T](items: Table[T], key: Text)
+pub native fn has[T](items: Table[T], key: Text) -> Bool
+pub native fn lookup[T](items: Table[T], key: Text) -> T!
+pub native fn keys[T](items: Table[T]) -> List[Text]
+pub native fn count[T](items: Table[T]) -> Int
+pub native fn now_ms() -> Int
+pub native async fn sleep(ms: Int)!
+pub native fn channel[T](capacity: Int) -> Channel[T]!
+pub native async fn send[T](ch: Channel[T], value: T)!
+pub native async fn receive[T](ch: Channel[T]) -> T!
+pub native fn close[T](ch: Channel[T])
+
+pub fn get_or[T](items: Table[T], key: Text, fallback: T) -> T {
+  try {
+    return lookup(items, key)?
+  } catch err {
+    return fallback
+  }
+}
+
+pub fn map[A, B](items: List[A], transform: Fn[A, B]) -> List[B] {
+  var out: List[B] = []
+  for item in items {
+    out = append(out, transform(item))
+  }
+  return out
+}
+
+pub fn filter[T](items: List[T], keep: Fn[T, Bool]) -> List[T] {
+  var out: List[T] = []
+  for item in items {
+    if keep(item) {
+      out = append(out, item)
+    }
+  }
+  return out
+}

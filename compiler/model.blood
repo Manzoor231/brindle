@@ -1,0 +1,115 @@
+namespace brindle
+
+@derive(std.Json)
+struct Source {
+    name: str
+    path: str
+    source: str
+    trusted: bool = false
+}
+
+@derive(std.Json)
+struct Input {
+    action: str
+    entry: str
+    sources: Vec<Source>
+    tests: bool = false
+}
+
+// Offsets are UTF-8 bytes. Rows and UTF-16 columns are one-based.
+// Ranges are half-open, including the empty span for a missing token.
+@derive(std.Json, Copy, Eq)
+struct Point {
+    offset: u64 = 0
+    line: u64 = 1
+    column: u64 = 1
+}
+
+@derive(std.Json, Copy, Eq)
+struct Span {
+    file: u64
+    start: Point
+    end: Point
+}
+
+fn through(left: Span, right: Span) -> Span {
+    Span { file: left.file, start: left.start, end: right.end }
+}
+
+@derive(std.Json)
+struct Edit {
+    span: Span
+    text: str
+}
+
+@derive(std.Json)
+struct Problem {
+    code: str
+    severity: str = "error"
+    span: Span
+    message: str
+    hint: str
+    fix: Option<Edit> = .None
+}
+
+fn problem(span: Span, code: str, message: str, hint: str) -> Problem {
+    Problem { span, code: code.clone(), message: message.clone(), hint: hint.clone() }
+}
+
+fn correction(span: Span, code: str, message: str, hint: str, at: Span, text: str) -> Problem {
+    let p = problem(span, code, message, hint)
+    p.fix = .Some(Edit { span: at, text: text.clone() })
+    move p
+}
+
+@derive(std.Json)
+struct Token {
+    tag: str
+    text: str
+    span: Span
+}
+
+// A flat arena avoids recursive ownership and makes every node directly
+// addressable. Zero is reserved for an absent optional child.
+@derive(std.Json)
+struct Node {
+    tag: str
+    text: str = ""
+    span: Span
+    site: Span
+    kids: Vec<u64> = []
+    exposed: bool = false
+    is_async: bool = false
+    throws: bool = false
+    native: bool = false
+    json_bound: bool = false
+}
+
+fn empty_span() -> Span {
+    Span { file: 0, start: Point {}, end: Point {} }
+}
+
+fn empty_node() -> Node {
+    Node { tag: "none", span: empty_span(), site: empty_span() }
+}
+
+@derive(std.Json)
+struct Fact {
+    ty: str = ""
+    target: u64 = 0
+    args: Vec<str> = []
+}
+
+@derive(std.Json)
+struct Output {
+    version: u64 = 1
+    ok: bool = true
+    files: Vec<str> = []
+    diagnostics: Vec<Problem> = []
+    nodes: Vec<Node> = []
+    facts: Vec<Fact> = []
+    roots: Vec<u64> = []
+    code: str = ""
+    formatted: Vec<str> = []
+    imports: Vec<Vec<str>> = []
+}

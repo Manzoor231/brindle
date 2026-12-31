@@ -1,0 +1,31 @@
+type Pair[T] { left: T, right: T }
+
+fn twice(n: Int) -> Int {
+  return n * 2
+}
+
+async fn step(n: Int) -> Int! {
+  await sleep(8)?
+  return twice(n)
+}
+
+async fn main()! {
+  let xs = all [step(2), step(3)]?
+  let answer = Pair(left: at(xs, 0)?, right: at(xs, 1)?)
+  print(encode(answer))
+}
+
+test "typed JSON round trip" {
+  let p = Pair(left: 2, right: 3)
+  let result = decode[Pair[Int]](encode(p))?
+  assert result.right == 3
+}
+
+test "failed conversion is explicit" {
+  try {
+    let n = parse_int("x")?
+    assert n == 0
+  } catch err {
+    assert err.code == "invalid"
+  }
+}

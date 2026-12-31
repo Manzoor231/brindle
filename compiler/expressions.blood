@@ -1,0 +1,148 @@
+namespace brindle
+
+fn precedence(op: str) -> u64 {
+    match op {
+        "||" => 1
+        "&&" => 2
+        "==" | "!=" => 3
+        "<" | ">" | "<=" | ">=" => 4
+        "+" | "-" => 5
+        "*" | "/" | "%" => 6
+        _ => 0
+    }
+}
+
+fn Parser.arguments(mut p: Parser, mut node: Node, end: str, named: bool) fails { Problem } {
+    while !p.at(end) {
+        if named && p.tokens[p.pos].tag == "id" && p.tokens[p.pos + 1].tag == "punct" && p.tokens[p.pos + 1].text == ":" {
+            let t = p.name()?
+            p.require(":")?
+            let field = leaf("named", t)
+            field.kids.push(p.expr(0)?)
+            node.kids.push(p.finish(move field))
+        } else {
+            node.kids.push(p.expr(0)?)
+        }
+        if !p.eat(",") { break }
+    }
+    p.require(end)?
+}
+
+fn Parser.prefix(mut p: Parser) -> u64 fails { Problem } {
+    let t = p.take()
+    if t.tag == "str" || t.tag == "int" { return p.add(leaf(t.tag, t)) }
+    if t.text == "true" || t.text == "false" { return p.add(leaf("bool", t)) }
+    if t.text == "(" {
+        let group = leaf("group", t)
+        group.kids.push(p.expr(0)?)
+        p.require(")")?
+        return p.finish(move group)
+    }
+    if t.text == "[" || t.text == "all" {
+        let node = leaf("list", t)
+        if t.text == "all" {
+            node.tag = "all"
+            p.require("[")?
+        }
+        p.arguments(mut node, "]", false)?
+        return p.finish(move node)
+    }
+    if t.text == "fn" || t.text == "async" {
+        if t.text == "async" { p.require("fn")? }
+        return p.function(t.span, false, false, t.text == "async", true)?
+    }
+    if t.text == "!" || t.text == "-" || t.text == "await" {
+        let node = leaf("unary", t)
+        if t.text == "await" { node.tag = "await" }
+        node.kids.push(p.expr(7)?)
+        return p.finish(move node)
+    }
+    if t.tag == "id" && !reserved(t.text) { return p.add(leaf("name", t)) }
+    fail problem(t.span, "P007", "Expected an expression", "Use a value, a function call, or a parenthesized expression.")
+}
+
+fn Parser.expr(mut p: Parser, minimum: u64) -> u64 fails { Problem } {
+    p.enter()?
+    let left = p.prefix()?
+    loop {
+        let start = p.nodes[left].span
+        let op = p.here()
+        if p.eat(".") {
+            let name = p.name()?
+            let node = leaf("member", name)
+            node.span = start
+            node.kids.push(left)
+            left = p.finish(move node)
+        } else if p.at("(") || p.at("[") {
+            let node = Node { tag: "call", span: start, site: op, kids: [left] }
+            if p.eat("[") {
+                loop {
+                    node.kids.push(p.type_ref()?)
+                    if !p.eat(",") || p.at("]") { break }
+                }
+                p.require("]")?
+            }
+            p.require("(")?
+            p.arguments(mut node, ")", true)?
+            left = p.finish(move node)
+        } else if p.eat("?") {
+            left = p.finish(Node { tag: "propagate", span: start, site: op, kids: [left] })
+        } else {
+            if p.tokens[p.pos].tag != "punct" { break }
+            let prec = precedence(p.tokens[p.pos].text)
+            if prec == 0 || prec < minimum { break }
+            let t = p.take()
+            let right = p.expr(prec + 1)?
+            left = p.finish(Node { tag: "binary", text: t.text.clone(), span: start, site: op, kids: [left, right] })
+        }
+    }
+    p.depth -= 1
+    left
+}
+
+fn parse_file(mut p: Parser, src: Source, file: u64) -> u64 fails { Problem } {
+    p.pos = 0
+    p.depth = 0
+    p.tokens = lex(src.source, file, false)?
+    if !identifier(src.name) || reserved(src.name) {
+        fail problem(p.here(), "M001", "Invalid module name", "Use an identifier as the filename before .brin.")
+    }
+    let base = p.nodes.len()
+    let root = p.module_body(src.name)?
+    // Also bound chains produced iteratively by Pratt parsing, before any
+    // recursive consumer (checking, formatting or code generation) runs.
+    let depths: Vec<u64> = []
+    for i in base..p.nodes.len() {
+        let d: u64 = 1
+        for child in p.nodes[i].kids {
+            if child != 0 && depths[child - base] >= d {
+                d = depths[child - base] + 1
+            }
+        }
+        if d > 128 {
+            fail problem(p.nodes[i].span, "P003", "Expression is too deep", "Split the expression into local bindings.")
+        }
+        depths.push(d)
+    }
+    root
+}
+
+priv fn sample(src: str) -> Source {
+    Source { name: "main", path: "main.brin", source: src.clone() }
+}
+
+test "Pratt parser groups by precedence, independent of string contents" {
+    let p = Parser { nodes: [empty_node()] }
+    let _ = parse_file(mut p, sample("fn main() { let x = 1 + 2 * 3; let y = \"}\" }"), 0)?
+    assert p.nodes[4].text == "*"
+    assert p.nodes[5].text == "+"
+    assert p.nodes[7].text == "}"
+}
+
+test "missing closing brace gets an insertion at EOF" {
+    let p = Parser { nodes: [empty_node()] }
+    let failure = try parse_file(mut p, sample("fn main() {"), 0)
+    let .Err(d) = failure else { assert false; return }
+    assert d.code == "P001"
+    assert d.span.start.offset == 11
+}

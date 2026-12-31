@@ -1,0 +1,241 @@
+namespace brindle
+
+fn binary_type(tree: Tree, mut c: Checker, n: Node) -> str fails { Problem } {
+    let a = check_expr(tree, mut c, n.kids[0], "", Mode {})?
+    let b = check_expr(tree, mut c, n.kids[1], a, Mode {})?
+    require_type(tree.nodes[n.kids[1]].span, a, b)?
+    let op = n.text.clone()
+    if op == "&&" || op == "||" {
+        require_type(n.site, "Bool", a)?
+        return "Bool"
+    }
+    if op == "==" || op == "!=" {
+        if !scalar(a) {
+            fail problem(n.site, "T010", "Cannot compare $a", "Compare scalar fields explicitly.")
+        }
+        return "Bool"
+    }
+    if op == "+" && a == "Text" { return "Text" }
+    if precedence(op) == 4 && (a == "Text" || a == "Int") { return "Bool" }
+    require_type(n.site, "Int", a)?
+    "Int"
+}
+
+fn list_type(tree: Tree, mut c: Checker, n: Node, expected: str, mode: Mode) -> str fails { Problem } {
+    let item_type = ""
+    if head_type(expected) == "List" {
+        let args = type_args(expected)
+        if !args.is_empty() { item_type = args[0].clone() }
+    }
+    let parallel = n.tag == "all"
+    if parallel && (n.kids.is_empty() || n.kids.len() > 64 || !c.context.is_async) {
+        fail problem(n.span, "E007", "Invalid concurrent group", "Use all with 1 to 64 async calls inside an async function.")
+    }
+    for child in n.kids {
+        if parallel && tree.nodes[child].tag != "call" {
+            fail problem(tree.nodes[child].span, "E007", "Expected an async call in all", "Use direct calls and put ? on the entire group.")
+        }
+        let m = Mode { awaited: parallel, propagate: mode.propagate }
+        let actual = check_expr(tree, mut c, child, item_type, m)?
+        if item_type.is_empty() { item_type = actual.clone() }
+    }
+    if item_type.is_empty() {
+        fail problem(n.span, "T011", "Cannot infer the element type of []", "Annotate the binding, e.g. let xs: List[Int] = [].")
+    }
+    "List[$item_type]"
+}
+
+fn expr_type(tree: Tree, mut c: Checker, id: u64, expected: str, mode: Mode) -> str fails { Problem } {
+    let n = tree.nodes[id]
+    if n.tag == "group" { return check_expr(tree, mut c, n.kids[0], expected, mode)? }
+    if n.tag == "await" && !mode.awaited {
+        return check_expr(tree, mut c, n.kids[0], expected, Mode { awaited: true, propagate: mode.propagate })?
+    }
+    if n.tag == "propagate" && !mode.propagate {
+        return check_expr(tree, mut c, n.kids[0], expected, Mode { awaited: mode.awaited, propagate: true })?
+    }
+    if n.tag == "call" { return call_type(tree, mut c, id, expected, mode)? }
+    if n.tag == "all" && !mode.awaited { return list_type(tree, mut c, n, expected, mode)? }
+    if mode.awaited || mode.propagate {
+        fail problem(n.span, "E008", "Expected a call", "Apply await and ? exactly once to a call. all already awaits its members.")
+    }
+    match n.tag {
+        "int" => "Int"
+        "str" => "Text"
+        "bool" => "Bool"
+        "name" | "member" => reference_type(tree, mut c, id, false)?
+        "binary" => binary_type(tree, mut c, n)?
+        "list" => list_type(tree, mut c, n, expected, mode)?
+        "lambda" => {
+            signature(tree, mut c, id)?
+            check_body(tree, mut c, id)?
+            c.facts[id].ty.clone()
+        }
+        "unary" => {
+            let ty = if n.text == "!" { "Bool" } else { "Int" }
+            let _ = check_expr(tree, mut c, n.kids[0], ty, Mode {})?
+            ty.clone()
+        }
+        _ => fail problem(n.span, "T012", "Expected a value", "Use a literal, name or call.")
+    }
+}
+
+fn check_expr(tree: Tree, mut c: Checker, id: u64, expected: str, mode: Mode) -> str fails { Problem } {
+    let ty = expr_type(tree, mut c, id, expected, mode)?
+    type_size(ty, tree.nodes[id].span)?
+    require_type(tree.nodes[id].span, expected, ty)?
+    c.facts[id].ty = ty.clone()
+    move ty
+}
+
+// Flow is true if execution cannot reach the next statement on any path.
+// A loop itself is conservative: it may run zero times.
+fn check_stmt(tree: Tree, mut c: Checker, id: u64) -> bool fails { Problem } {
+    let n = tree.nodes[id]
+    let k = n.kids
+    if n.tag == "let" || n.tag == "var" {
+        let annotation = if k[0] == 0 { "" } else { resolve_type(tree, mut c, k[0])? }
+        let ty = check_expr(tree, mut c, k[1], annotation, Mode {})?
+        bind_local(tree, mut c, id, ty)?
+    } else if n.tag == "assign" {
+        let target = c.find_local(n.text)
+        if target == 0 || tree.nodes[target].tag != "var" {
+            fail problem(n.site, "T013", "Cannot assign to '${n.text}'", "Only bindings declared with var can be reassigned.")
+        }
+        let ty = c.facts[target].ty.clone()
+        c.facts[id].target = target
+        c.facts[id].ty = check_expr(tree, mut c, k[0], ty, Mode {})?
+    } else if n.tag == "expr" {
+        let _ = check_expr(tree, mut c, k[0], "Unit", Mode {})?
+    } else if n.tag == "assert" {
+        let _ = check_expr(tree, mut c, k[0], "Bool", Mode {})?
+    } else if n.tag == "return" {
+        let result = c.context.result.clone()
+        if k.is_empty() {
+            require_type(n.site, result, "Unit")?
+        } else {
+            let _ = check_expr(tree, mut c, k[0], result, Mode {})?
+        }
+        return true
+    } else if n.tag == "fail" {
+        if !c.context.can_fail {
+            fail problem(n.site, "E005", "Explicit failure escapes this function", "Add ! or catch the error.")
+        }
+        let _ = check_expr(tree, mut c, k[0], "core.Error", Mode {})?
+        return true
+    } else if n.tag == "if" {
+        let _ = check_expr(tree, mut c, k[0], "Bool", Mode {})?
+        let left = check_block(tree, mut c, k[1])?
+        if k.len() < 3 { return false }
+        let right = if tree.nodes[k[2]].tag == "if" {
+            check_stmt(tree, mut c, k[2])?
+        } else {
+            check_block(tree, mut c, k[2])?
+        }
+        return left && right
+    } else if n.tag == "try" {
+        let saved = c.context.can_fail
+        c.context.can_fail = true
+        let left = check_block(tree, mut c, k[0])?
+        c.context.can_fail = saved
+        let mark = c.locals.len()
+        bind_local(tree, mut c, id, "core.Error")?
+        let right = check_block(tree, mut c, k[1])?
+        c.restore(mark)
+        return left && right
+    } else if n.tag == "while" || n.tag == "for" {
+        let mark = c.locals.len()
+        if n.tag == "for" {
+            let list = check_expr(tree, mut c, k[0], "", Mode {})?
+            if head_type(list) != "List" {
+                fail problem(n.site, "T014", "Expected a list to iterate", "Use a List[T] or keys(table).")
+            }
+            let parts = type_args(list)
+            bind_local(tree, mut c, id, parts[0])?
+        } else {
+            let _ = check_expr(tree, mut c, k[0], "Bool", Mode {})?
+        }
+        let saved = c.context.in_loop
+        c.context.in_loop = true
+        let _ = check_block(tree, mut c, k[1])?
+        c.context.in_loop = saved
+        c.restore(mark)
+    } else if n.tag == "continue" || n.tag == "break" {
+        if !c.context.in_loop { fail problem(n.site, "F003", "Outside a loop", "Use break or continue inside for or while.") }
+        return true
+    }
+    false
+}
+
+fn check_block(tree: Tree, mut c: Checker, id: u64) -> bool fails { Problem } {
+    let saved = c.locals.len()
+    let done = false
+    for stmt in tree.nodes[id].kids {
+        if done {
+            fail problem(tree.nodes[stmt].span, "F002", "Unreachable statement", "Remove it or move it before the branch exits.")
+        }
+        done = check_stmt(tree, mut c, stmt)?
+    }
+    c.restore(saved)
+    done
+}
+
+fn check_body(tree: Tree, mut c: Checker, id: u64) fails { Problem } {
+    let n = tree.nodes[id]
+    let mark = c.locals.len()
+    let saved = c.context.clone()
+    let result = "Unit"
+    if n.tag != "test" {
+        let args = type_args(c.facts[id].ty)
+        result = args.pop() ?? "Unit"
+    }
+    c.context = Context { result: result.clone(), is_async: n.is_async, can_fail: n.throws, is_test: n.tag == "test" }
+    for param in tree.params(id, "param") {
+        let ty = c.facts[param].ty.clone()
+        bind_local(tree, mut c, param, ty)?
+    }
+    let body = n.kids[n.kids.len() - 1]
+    let done = check_block(tree, mut c, body)?
+    if !done && result != "Unit" {
+        fail problem(n.site, "F001", "Missing return of $result", "Return a value or fail on every path.")
+    }
+    c.restore(mark)
+    c.context = move saved
+}
+
+fn check(tree: Tree, input: Input, mut c: Checker) fails { Problem } {
+    collect(tree, input, mut c)?
+    for root in tree.roots {
+        for id in tree.nodes[root].kids {
+            let n = tree.nodes[id]
+            if n.tag == "fn" || n.tag == "type" {
+                bind_generics(tree, mut c, id)?
+                signature(tree, mut c, id)?
+            }
+        }
+    }
+    for root in tree.roots {
+        for id in tree.nodes[root].kids {
+            let n = tree.nodes[id]
+            if (n.tag != "fn" && n.tag != "test") || n.native { continue }
+            c.context = Context {}
+            c.locals.clear()
+            bind_generics(tree, mut c, id)?
+            check_body(tree, mut c, id) catch {
+                err => { c.diagnostics.push(err.clone()) }
+            }
+            if c.diagnostics.len() >= 64 { return }
+        }
+    }
+    if !c.diagnostics.is_empty() { return }
+    for id in 1..tree.nodes.len() { validate_bounds(tree, c, id)? }
+    if input.action == "emit" && !input.tests {
+        let main = c.symbols.get("${input.entry}.main") ?? 0
+        let args = type_args(c.facts[main].ty)
+        let result = args.pop() ?? ""
+        if main == 0 || tree.nodes[main].tag != "fn" || !tree.params(main, "param").is_empty() ||
+            !tree.variables(main).is_empty() || result != "Unit" {
+            fail problem(tree.nodes[main].site, "M007", "Missing or invalid main", "Define fn main() returning Unit with no arguments.")
+        }
+    }
+}

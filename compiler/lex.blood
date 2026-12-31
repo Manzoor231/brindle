@@ -1,0 +1,118 @@
+namespace brindle
+
+fn digit(c: u8) -> bool { c >= '0' && c <= '9' }
+
+fn letter(c: u8) -> bool {
+    c == '_' || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
+}
+
+fn identifier(s: str) -> bool {
+    if s.is_empty() || !letter(s.byte(0)) { return false }
+    for i in 1..s.len() {
+        let c = s.byte(i)
+        if !letter(c) && !digit(c) { return false }
+    }
+    true
+}
+
+priv fn advance(mut pos: Point, c: u8) {
+    pos.offset += 1
+    if c == '\n' {
+        pos.line += 1
+        pos.column = 1
+    } else if c >= 240 {
+        pos.column += 2
+    } else if c < 128 || c >= 192 {
+        pos.column += 1
+    }
+}
+
+priv fn read_string(src: str, file: u64, start: Point, mut pos: Point) -> str fails { Problem } {
+    let escaped = false
+    while pos.offset < src.len() {
+        let c = src.byte(pos.offset)
+        if c == '\n' || c == '\r' { break }
+        advance(mut pos, c)
+        if escaped {
+            escaped = false
+        } else if c == '\\' {
+            escaped = true
+        } else if c == '"' {
+            let lexeme = src[start.offset..pos.offset]
+            let value: Option<str> = try std.json.decode<str>(lexeme)
+            if value is .Some(s) { return s.clone() }
+            fail problem(Span { file, start, end: pos }, "L003", "Invalid string escape", "Use a JSON string with double quotes and valid escapes.")
+        }
+    }
+    fail problem(Span { file, start, end: pos }, "L002", "Unterminated string", "Close the string before the end of the line.")
+}
+
+fn lex(src: str, file: u64, comments: bool) -> Vec<Token> fails { Problem } {
+    let tokens: Vec<Token> = []
+    let pos = Point {}
+    while pos.offset < src.len() {
+        let start = pos
+        let c = src.byte(pos.offset)
+        advance(mut pos, c)
+        if c == ' ' || c == '\n' || c == '\r' || c == '\t' { continue }
+        let tag = "punct"
+        let literal = ""
+        if c == '/' && pos.offset < src.len() && src.byte(pos.offset) == '/' {
+            while pos.offset < src.len() && src.byte(pos.offset) != '\n' {
+                advance(mut pos, src.byte(pos.offset))
+            }
+            if !comments { continue }
+            tag = "comment"
+        } else if letter(c) {
+            tag = "id"
+            while pos.offset < src.len() {
+                let b = src.byte(pos.offset)
+                if !letter(b) && !digit(b) { break }
+                advance(mut pos, b)
+            }
+        } else if digit(c) {
+            tag = "int"
+            while pos.offset < src.len() && digit(src.byte(pos.offset)) {
+                advance(mut pos, src.byte(pos.offset))
+            }
+            let raw = src[start.offset..pos.offset]
+            let n = std.num.parse_u64(raw) ?? std.u64.MAX
+            if (raw.len() > 1 && c == '0') || n > 9007199254740991 {
+                fail problem(Span { file, start, end: pos }, "L004", "Invalid Int literal", "Use decimal integers up to 9007199254740991 without leading zeros.")
+            }
+        } else if c == '"' {
+            tag = "str"
+            literal = read_string(src, file, start, mut pos)?
+        } else {
+            if c >= 128 || !"(){}[],.:;?!+-*/%<>=&|".contains(src[start.offset..pos.offset]) {
+                while pos.offset < src.len() && !src.is_char_boundary(pos.offset) {
+                    advance(mut pos, src.byte(pos.offset))
+                }
+                fail problem(Span { file, start, end: pos }, "L001", "Unexpected character", "Use ASCII identifiers. Unicode is allowed in strings and comments.")
+            }
+            if pos.offset < src.len() {
+                let b = src.byte(pos.offset)
+                if (b == '=' && (c == '=' || c == '!' || c == '<' || c == '>')) ||
+                   (b == c && (c == '&' || c == '|')) || (c == '-' && b == '>') {
+                    advance(mut pos, b)
+                }
+            }
+        }
+        let text = if tag == "str" { move literal } else { src[start.offset..pos.offset].clone() }
+        tokens.push(Token { tag: move tag, text: move text, span: Span { file, start, end: pos } })
+        if tokens.len() > 100000 {
+            fail problem(Span { file, start, end: pos }, "L005", "Too many tokens", "Split this module into smaller modules.")
+        }
+    }
+    tokens.push(Token { tag: "eof", text: "", span: Span { file, start: pos, end: pos } })
+    move tokens
+}
+
+test "locations use byte offsets and UTF-16 columns" {
+    let t = lex("\"🌿\" x // note\n&&", 2, false)?
+    assert t[0].text == "🌿"
+    assert t[1].span.start.offset == 7
+    assert t[1].span.start.column == 6
+    assert t[2].span.start.line == 2
+    assert t[2].text == "&&"
+}

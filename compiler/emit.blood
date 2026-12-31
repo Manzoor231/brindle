@@ -1,0 +1,185 @@
+namespace brindle
+
+// ECMAScript backend. Generated identifiers use declaration ids rather than
+// source names, so both global and local references are hygienic. A string
+// from source is always encoded as JSON, never spliced as executable text.
+fn quoted(s: str) -> str { std.json.encode(s) }
+
+fn descriptor(ty: str) -> str {
+    if ty.starts_with("#") { return "_t${ty[1..ty.len()]}" }
+    let parts = type_args(ty)
+    if parts.is_empty() { return quoted(ty) }
+    let items: Vec<str> = [quoted(head_type(ty))]
+    for part in parts { items.push(descriptor(part)) }
+    "[${std.text.join(items, ",")}]"
+}
+
+fn emit_parameters(tree: Tree, id: u64) -> str {
+    let names: Vec<str> = []
+    for g in tree.params(id, "generic") { names.push("_t$g") }
+    for p in tree.params(id, "param") { names.push("_v$p") }
+    std.text.join(names, ",")
+}
+
+fn emit_record(tree: Tree, c: Checker, id: u64) -> str {
+    let fields: Vec<str> = []
+    for f in tree.params(id, "field") {
+        let key = quoted(tree.nodes[f].text)
+        fields.push("[$key,${descriptor(c.facts[f].ty)}]")
+    }
+    let name = quoted(tree.qualified(id))
+    "_defs[$name]=(${emit_parameters(tree, id)})=>[${std.text.join(fields, ",")}];\n"
+}
+
+fn site_marker(n: Node) -> str {
+    let p = n.span.start
+    "\n/*@${n.span.file}:${p.line}:${p.column}*/"
+}
+
+fn emit_call(tree: Tree, c: Checker, id: u64) -> str {
+    let n = tree.nodes[id]
+    let fact = c.facts[id]
+    let args: Vec<str> = []
+    let ctor = tree.nodes[fact.target].tag == "type"
+    if !ctor {
+        for ty in fact.args { args.push(descriptor(ty)) }
+    }
+    for i in 1..n.kids.len() {
+        let k = n.kids[i]
+        let arg = tree.nodes[k]
+        if arg.tag == "typeRef" { continue }
+        if ctor {
+            args.push("[${quoted(arg.text)}]:${emit_expr(tree, c, arg.kids[0])}")
+        } else {
+            args.push(emit_expr(tree, c, k))
+        }
+    }
+    let values = std.text.join(args, ",")
+    if ctor { return "({$values})" }
+    "${emit_expr(tree, c, n.kids[0])}($values)"
+}
+
+fn emit_expr(tree: Tree, c: Checker, id: u64) -> str {
+    let n = tree.nodes[id]
+    let k = n.kids
+    let fact = c.facts[id]
+    match n.tag {
+        "int" | "bool" => n.text.clone()
+        "str" => quoted(n.text)
+        "name" | "member" => {
+            if tree.nodes[fact.target].tag == "field" {
+                "${emit_expr(tree, c, k[0])}[${quoted(n.text)}]"
+            } else {
+                "_v${fact.target}"
+            }
+        }
+        "group" | "propagate" => emit_expr(tree, c, k[0])
+        "await" => "(await ${emit_expr(tree, c, k[0])})"
+        "call" => emit_call(tree, c, id)
+        "binary" => {
+            let a = emit_expr(tree, c, k[0])
+            let b = emit_expr(tree, c, k[1])
+            let op = if n.text == "==" { "===" } else if n.text == "!=" { "!==" } else { n.text.clone() }
+            let expr = "($a $op $b)"
+            if fact.ty == "Int" { "_rt.int$expr" } else { move expr }
+        }
+        "unary" => "(${n.text}(${emit_expr(tree, c, k[0])}))"
+        "list" | "all" => {
+            let values: Vec<str> = []
+            for item in k {
+                let v = emit_expr(tree, c, item)
+                if n.tag == "all" { values.push("async()=>$v") } else { values.push(move v) }
+            }
+            let list = "[${std.text.join(values, ",")}]"
+            if n.tag == "all" { "(await _rt.all($list))" } else { move list }
+        }
+        "lambda" => {
+            let prefix = if n.is_async { "async " } else { "" }
+            "($prefix(${emit_parameters(tree, id)})=>${emit_block(tree, c, k[k.len() - 1])})"
+        }
+        _ => "undefined"
+    }
+}
+
+fn emit_stmt(tree: Tree, c: Checker, id: u64) -> str {
+    let n = tree.nodes[id]
+    let k = n.kids
+    match n.tag {
+        "let" | "var" => {
+            let kind = if n.tag == "var" { "let" } else { "const" }
+            "$kind _v$id=${emit_expr(tree, c, k[1])};"
+        }
+        "assign" => "_v${c.facts[id].target}=${emit_expr(tree, c, k[0])};"
+        "expr" => "${emit_expr(tree, c, k[0])};"
+        "assert" => {
+            let where = quoted("${tree.modules[n.span.file]}:${n.span.start.line}:${n.span.start.column}")
+            "_rt.assert(${emit_expr(tree, c, k[0])},$where);"
+        }
+        "return" => if k.is_empty() { "return;" } else { "return ${emit_expr(tree, c, k[0])};" }
+        "fail" => "throw _rt.failure(${emit_expr(tree, c, k[0])});"
+        "break" | "continue" => "${n.tag};"
+        "for" => "for(const _v$id of ${emit_expr(tree, c, k[0])})${emit_block(tree, c, k[1])}"
+        "if" | "while" => {
+            let code = "${n.tag}(${emit_expr(tree, c, k[0])})${emit_block(tree, c, k[1])}"
+            if k.len() > 2 {
+                code.push("else ")
+                if tree.nodes[k[2]].tag == "if" {
+                    code.push(emit_stmt(tree, c, k[2]))
+                } else {
+                    code.push(emit_block(tree, c, k[2]))
+                }
+            }
+            move code
+        }
+        "try" => {
+            let left = emit_block(tree, c, k[0])
+            let right = emit_block(tree, c, k[1])
+            "try$left catch(_e$id){const _v$id=_rt.caught(_e$id);$right}"
+        }
+        _ => ""
+    }
+}
+
+fn emit_block(tree: Tree, c: Checker, id: u64) -> str {
+    let code = "{"
+    for stmt in tree.nodes[id].kids {
+        code.push(site_marker(tree.nodes[stmt]))
+        code.push(emit_stmt(tree, c, stmt))
+    }
+    code.push("}")
+    move code
+}
+
+fn emit_program(tree: Tree, c: Checker, input: Input) -> str {
+    let code = "\nasync function __brindle(_host){\nconst _defs=Object.create(null);\nconst _rt=_host(_defs);\n"
+    let tests: Vec<str> = []
+    for root in tree.roots {
+        for id in tree.nodes[root].kids {
+            let n = tree.nodes[id]
+            if n.tag == "type" {
+                code.push(emit_record(tree, c, id))
+            } else if n.tag == "fn" {
+                if n.native {
+                    code.push("const _v$id=_rt[${quoted(tree.qualified(id))}];\n")
+                } else {
+                    code.push(site_marker(n))
+                    if n.is_async { code.push("async ") }
+                    code.push("function _v$id(${emit_parameters(tree, id)})")
+                    code.push(emit_block(tree, c, n.kids[n.kids.len() - 1]))
+                    code.push("\n")
+                }
+            } else if n.tag == "test" && input.tests && tree.modules[n.span.file] == input.entry {
+                let label = quoted(n.text)
+                tests.push("[$label,async()=>${emit_block(tree, c, n.kids[0])}]")
+            }
+        }
+    }
+    if input.tests {
+        code.push("await _rt.tests([${std.text.join(tests, ",")}]);\n")
+    } else {
+        let main = c.symbols.get("${input.entry}.main") ?? 0
+        code.push("await _v$main();\n")
+    }
+    code.push("}\nawait startBrindle(__brindle);\n")
+    move code
+}

@@ -1,0 +1,50 @@
+namespace brindle
+
+fn compile(input: Input) -> Output {
+    let out = Output {}
+    let p = Parser { nodes: [empty_node()] }
+    for file in 0..input.sources.len() {
+        let src = input.sources[file]
+        out.files.push(src.path.clone())
+        if input.action == "imports" {
+            let deps = dependencies(src, file) catch {
+                err => { out.diagnostics.push(err.clone()); Vec.new<str>() }
+            }
+            out.imports.push(move deps)
+            continue
+        }
+        let root = parse_file(mut p, src, file) catch {
+            err => { out.diagnostics.push(err.clone()); 0u64 }
+        }
+        if root != 0 { out.roots.push(root) }
+    }
+    let names: Vec<str> = []
+    for src in input.sources { names.push(src.name.clone()) }
+    let tree = Tree { nodes: move p.nodes, roots: out.roots.clone(), modules: move names }
+    let checker = Checker { facts: Vec.filled(tree.nodes.len(), Fact {}) }
+    if out.diagnostics.is_empty() && input.action != "parse" && input.action != "imports" {
+        check(tree, input, mut checker) catch {
+            err => { checker.diagnostics.push(err.clone()) }
+        }
+        out.diagnostics = std.mem.take(mut checker.diagnostics)
+    }
+    out.ok = out.diagnostics.is_empty()
+    if out.ok && input.action == "emit" { out.code = emit_program(tree, checker, input) }
+    if input.action == "ast" || input.action == "parse" {
+        out.nodes = move tree.nodes
+        out.facts = move checker.facts
+    }
+    move out
+}
+
+pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let raw = std.sys.Stdio.read_all_bytes(16777216)?
+    let req: Option<Input> = try std.json.decode<Input>(raw.to_str() ?? "")
+    let .Some(input) = req else {
+        std.sys.Stdio.eprintln("brinc: invalid request (expected JSON Input)")
+        return 2
+    }
+    let out = compile(input)
+    std.sys.Stdio.write_out(std.json.encode(out))?
+    if out.ok { 0 } else { 1 }
+}

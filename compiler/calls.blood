@@ -1,0 +1,232 @@
+namespace brindle
+
+fn symbol_at(tree: Tree, c: Checker, id: u64) -> u64 fails { Problem } {
+    let n = tree.nodes[id]
+    if n.tag == "name" {
+        if c.find_local(n.text) != 0 { return 0 }
+        return resolve_symbol(tree, c, n.site, n.text)?
+    }
+    if n.tag == "member" {
+        let prefix = tree.nodes[n.kids[0]]
+        let owner = tree.modules[n.span.file]
+        if prefix.tag == "name" && c.imports.contains("$owner.${prefix.text}") {
+            return resolve_symbol(tree, c, n.site, "${prefix.text}.${n.text}")?
+        }
+    }
+    0
+}
+
+fn check_effects(n: Node, context: Context, mode: Mode, is_async: bool, throws: bool) fails { Problem } {
+    let span = n.span
+    if mode.awaited != is_async {
+        if is_async && context.is_async {
+            let at = Span { file: span.file, start: span.start, end: span.start }
+            fail correction(span, "E001", "Async call must be awaited", "Add await or group concurrent calls in all [...].", at, "await ")
+        }
+        if is_async {
+            fail problem(span, "E001", "Async call in a synchronous function", "Declare this function async and await the call.")
+        }
+        fail problem(span, "E002", "Only async calls can be awaited", "Remove await or move the call outside all.")
+    }
+    if mode.propagate != throws {
+        if throws && context.can_fail {
+            let at = Span { file: span.file, start: span.end, end: span.end }
+            fail correction(span, "E003", "Unhandled failure", "Append ? to propagate the error.", at, "?")
+        }
+        if throws {
+            fail problem(span, "E003", "Unhandled failure", "Use try { ...? } catch err { ... } or mark this function with ! and propagate with ?.")
+        }
+        fail problem(span, "E004", "Infallible call", "Remove the trailing ?.")
+    }
+    if throws && !context.can_fail {
+        fail problem(span, "E005", "Failure escapes an infallible function", "Add ! after the return type or handle the failure in try/catch.")
+    }
+    if is_async && !context.is_async {
+        fail problem(span, "E006", "Suspension outside async fn", "Make the enclosing function async.")
+    }
+}
+
+fn substitutions(tree: Tree, decl: u64, concrete: str) -> Map<str, str> {
+    let vars = tree.variables(decl)
+    let args = type_args(concrete)
+    let result: Map<str, str> = Map.new()
+    for i in 0..vars.len() {
+        if i < args.len() { result.insert(vars[i].clone(), args[i].clone()) }
+    }
+    move result
+}
+
+// JSON has a closed data model. Resources and callbacks cannot be
+// constructed by decoding untrusted input. Recursive wire shapes are
+// excluded in v1 so both schema expansion and validation have bounds.
+fn wire_type(tree: Tree, c: Checker, ty: str, seen: Vec<str>, mut budget: u64) -> bool {
+    if budget == 0 || seen.len() > 32 || ty.len() > 4096 { return false }
+    budget -= 1
+    if scalar(ty) { return true }
+    if ty.starts_with("#") {
+        let id = std.num.parse_u64(ty[1..ty.len()]) ?? 0
+        return id < tree.nodes.len() && tree.nodes[id].json_bound
+    }
+    let base = head_type(ty)
+    if base == "List" {
+        let args = type_args(ty)
+        return args.len() == 1 && wire_type(tree, c, args[0], seen, mut budget)
+    }
+    let id = c.symbols.get(base) ?? 0
+    if id == 0 || tree.nodes[id].tag != "type" || seen.contains(base) { return false }
+    let subs = substitutions(tree, id, ty)
+    let stack = seen.clone()
+    stack.push(base.clone())
+    for field in tree.params(id, "field") {
+        let child = specialize(c.facts[field].ty, subs)
+        if !wire_type(tree, c, child, stack, mut budget) { return false }
+    }
+    true
+}
+
+fn check_bound(tree: Tree, c: Checker, g: u64, actual: str, span: Span) fails { Problem } {
+    if !tree.nodes[g].json_bound { return }
+    let budget: u64 = 4096
+    if !wire_type(tree, c, actual, [], mut budget) {
+        fail problem(span, "T016", "$actual does not satisfy Json", "Use scalar values, lists or finite data records. Constrain generic parameters with : Json.")
+    }
+}
+
+fn validate_bounds(tree: Tree, c: Checker, id: u64) fails { Problem } {
+    let f = c.facts[id]
+    if tree.nodes[id].tag != "typeRef" || f.target == 0 || tree.nodes[f.target].tag != "type" { return }
+    let params = tree.params(f.target, "generic")
+    let actuals = type_args(f.ty)
+    for i in 0..params.len() { check_bound(tree, c, params[i], actuals[i], tree.nodes[id].span)? }
+}
+
+fn member_type(tree: Tree, mut c: Checker, id: u64) -> str fails { Problem } {
+    let n = tree.nodes[id]
+    let base = check_expr(tree, mut c, n.kids[0], "", Mode {})?
+    let decl = c.symbols.get(head_type(base)) ?? 0
+    if decl != 0 {
+        let subs = substitutions(tree, decl, base)
+        for field in tree.params(decl, "field") {
+            if tree.nodes[field].text == n.text {
+                c.facts[id].target = field
+                return specialize(c.facts[field].ty, subs)
+            }
+        }
+    }
+    fail problem(n.site, "T004", "$base has no field '${n.text}'", "Use a declared record field or a module-qualified function.")
+}
+
+fn reference_type(tree: Tree, mut c: Checker, id: u64, callee: bool) -> str fails { Problem } {
+    let n = tree.nodes[id]
+    let target = symbol_at(tree, c, id)?
+    if target != 0 {
+        let decl = tree.nodes[target]
+        if !callee && (decl.tag == "type" || !tree.variables(target).is_empty()) {
+            fail problem(n.site, "T005", "Expected a concrete value", "Call this constructor or generic function with arguments.")
+        }
+        c.facts[id].target = target
+        if n.tag == "member" {
+            let prefix = n.kids[0]
+            let key = tree.qualified(prefix)
+            c.facts[prefix].target = c.imports.get(key) ?? 0
+            c.facts[prefix].ty = "module"
+        }
+        return c.facts[target].ty.clone()
+    }
+    if n.tag == "member" { return member_type(tree, mut c, id)? }
+    let local = c.find_local(n.text)
+    if local == 0 { fail problem(n.site, "N001", "Unknown name", "Declare this name before use.") }
+    c.facts[id].target = local
+    c.facts[local].ty.clone()
+}
+
+fn call_type(tree: Tree, mut c: Checker, id: u64, expected: str, mode: Mode) -> str fails { Problem } {
+    let n = tree.nodes[id]
+    let callee = n.kids[0]
+    let name = tree.nodes[callee]
+    let sig = if name.tag == "name" || name.tag == "member" {
+        reference_type(tree, mut c, callee, true)?
+    } else {
+        check_expr(tree, mut c, callee, "", Mode {})?
+    }
+    c.facts[callee].ty = sig.clone()
+    let resolved = c.facts[callee].target
+    let decl = if tree.nodes[resolved].tag == "fn" || tree.nodes[resolved].tag == "type" { resolved } else { 0u64 }
+    let constructor = tree.nodes[decl].tag == "type"
+    let head = head_type(sig)
+    if !constructor && !callable(head) {
+        fail problem(name.span, "T006", "Cannot call $sig", "Call a function or construct a named record.")
+    }
+    check_effects(n, c.context, mode, head == "Async" || head == "Job", head == "Throws" || head == "Job")?
+    let vars = tree.variables(decl)
+    let generics = tree.params(decl, "generic")
+    let subs: Map<str, str> = Map.new()
+    let start = 1u64
+    while start < n.kids.len() && tree.nodes[n.kids[start]].tag == "typeRef" {
+        if start > vars.len() {
+            fail problem(n.span, "T003", "Too many type arguments", "Check generic arity or use type inference.")
+        }
+        let ty = resolve_type(tree, mut c, n.kids[start])?
+        subs.insert(vars[start - 1].clone(), move ty)
+        start += 1
+    }
+    if start > 1 && start - 1 != vars.len() {
+        fail problem(n.span, "T003", "Incomplete type arguments", "Supply all type arguments or omit the brackets.")
+    }
+    let fields = tree.params(decl, "field")
+    let args = type_args(sig)
+    let result = if constructor { sig.clone() } else { args.pop() ?? "Unit" }
+    let count = if constructor { fields.len() } else { args.len() }
+    if n.kids.len() - start != count {
+        fail problem(n.span, "T007", "Expected $count arguments, found ${n.kids.len() - start}", "Check parameter and field names with brin doc.")
+    }
+    if !expected.is_empty() { infer(result, expected, vars, mut subs) }
+    let seen: Vec<u64> = []
+    for i in 0..count {
+        let arg_id = n.kids[start + i]
+        let arg = tree.nodes[arg_id]
+        let value = arg_id
+        let formal = ""
+        if constructor {
+            if arg.tag != "named" {
+                fail problem(arg.span, "T008", "Record fields must be named", "Write field: value inside the constructor.")
+            }
+            let found = 0u64
+            for field in fields {
+                if tree.nodes[field].text == arg.text { found = field }
+            }
+            if found == 0 || seen.contains(found) {
+                fail problem(arg.site, "T008", "Invalid or duplicate field '${arg.text}'", "Supply each declared field exactly once.")
+            }
+            seen.push(found)
+            c.facts[arg_id].target = found
+            formal = c.facts[found].ty.clone()
+            value = arg.kids[0]
+        } else {
+            if arg.tag == "named" {
+                fail problem(arg.span, "T008", "Function arguments are positional", "Remove the field label.")
+            }
+            formal = args[i].clone()
+        }
+        let wanted = specialize(formal, subs)
+        for v in vars {
+            if !subs.contains(v) && formal.contains(v) { wanted = ""; break }
+        }
+        let actual = check_expr(tree, mut c, value, wanted, Mode {})?
+        infer(formal, actual, vars, mut subs)
+        require_type(tree.nodes[value].span, specialize(formal, subs), actual)?
+        if constructor { c.facts[arg_id].ty = actual.clone() }
+    }
+    let concrete: Vec<str> = []
+    for i in 0..vars.len() {
+        let actual = subs.get(vars[i]) ?? ""
+        if actual.is_empty() {
+            fail problem(n.span, "T009", "Cannot infer ${tree.nodes[generics[i]].text}", "Provide explicit type arguments such as [Text].")
+        }
+        check_bound(tree, c, generics[i], actual, n.span)?
+        concrete.push(move actual)
+    }
+    c.facts[id].args = move concrete
+    c.facts[id].target = decl
+    specialize(result, subs)
+}

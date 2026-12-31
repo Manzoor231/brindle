@@ -1,0 +1,20 @@
+{
+  "name": "brindle-toolchain",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A Blood compiler and backend toolkit for Brindle",
+  "type": "module",
+  "bin": { "brin": "./bin/brin" },
+  "engines": { "node": ">=24.12" },
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "test": "node --test --test-concurrency=1 tests/*.test.mjs",
+    "verify": "npm run build && npm test"
+  },
+  "dependencies": {
+    "ws": "8.23.4"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}
