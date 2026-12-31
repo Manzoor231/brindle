@@ -75,7 +75,9 @@ def main(out):
         command('new','example','--api')
         assert json.loads(command('verify','example','--json'))['ok']
         command('build',app/'examples/notes','--no-map','-o','web.mjs')
-        assert (temp/'web.mjs').read_bytes()==(out/'brindle-notes.mjs').read_bytes()
+        assert (src/'LICENSE').read_bytes() == (app/'LICENSE').read_bytes()
+        notice = b'/* ' + (src/'LICENSE').read_bytes() + b'*/\n'
+        assert notice + (temp/'web.mjs').read_bytes() == (out/'brindle-notes.mjs').read_bytes()
         api(temp/'web.mjs',temp,env,spec)
         api(out/'brindle-notes.mjs',temp,env,spec)
         print('Verified checksums, both archives, agent workflow and standalone API with no external npm packages.')
