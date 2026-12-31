@@ -163,7 +163,7 @@ def build(out):
         assert revision==subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),'Rebuild the release first'
     guides=['README.md','AGENTS.md','bench/README.md','probes/README.md',
         *[n for n in files if n.startswith('docs/') and n.endswith('.md')]]
-    selected=[n for n in files if n.startswith(('docs/','bench/','probes/','third_party/','examples/','lib/','runtime/','compiler/','tools/','tests/'))
+    selected=['LICENSE'] + [n for n in files if n.startswith(('docs/','bench/','probes/','third_party/','examples/','lib/','runtime/','compiler/','tools/','tests/'))
               and not n.endswith('package-lock.json') and not n.endswith('.in')]
     directories={str(p) for name in selected for p in PurePosixPath(name).parents if str(p)!='.'}
     output['style.css']=files['site/style.css']

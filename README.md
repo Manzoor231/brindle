@@ -2,7 +2,7 @@
 
 **A typed backend language for building APIs with coding agents.** Write a controller in Brindle and its types tell Brook which requests to accept and which OpenAPI schema to publish. A compiler written in [Blood](https://github.com/anomalyco/blood) lets your editor or agent inspect the same program, preview a change and check it against the current revision.
 
-**Experimental 0.1.0** · Linux x86-64 tested · Node 24 application runtime · Optional native Blood target for synchronous programs
+**[Download the 0.1.0 developer preview](https://github.com/Manzoor231/brindle/releases/tag/v0.1.0)** · Experimental · Linux x86-64 tested · Node 24 application runtime · Optional native Blood target for synchronous programs
 
 [Why try Brindle](docs/release.md) · [Research](docs/research.md) · [Language](docs/language.md) · [Architecture](docs/architecture.md) · [Brook](docs/framework.md) · [Agents](docs/agents.md) · [API index](docs/api/index.json) · [Measurements](docs/benchmarks.md) · [Interactive benchmark report](docs/benchmarks.html) · [Security](docs/security.md)
 
@@ -160,3 +160,7 @@ bin/brin grammar --typed --signature 'fn eligible(age: Int) -> Bool'
 The repository contains runnable code, [conformance tests](tests), [Blood probes](probes/README.md), [raw performance observations](bench/results) and [complete small-model responses](bench/ai). The [benchmark report](docs/benchmarks.md) distinguishes compilation from correctness and reports unsuccessful attempts. One small model performed better in TypeScript on these prompts. The measurements give no basis for a general claim that Brindle beats established languages or frameworks.
 
 This is an experimental compiler and framework. Blood is itself early pre-alpha. Source restrictions, checked operations and managed application memory reduce some classes of mistakes. They provide no formal memory-safety guarantee. Deployment hardening, a broader type system, a package registry, additional database drivers, general cancellation, incremental compilation, independent security review and larger multi-model evaluations remain future work.
+
+## License
+
+Original Brindle and Brook code and documentation are available under the [MIT License](LICENSE). Third-party components retain their [own licenses](third_party). The MIT grant excludes third-party model outputs in the evaluation data.

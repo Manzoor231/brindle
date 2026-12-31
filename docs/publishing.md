@@ -4,7 +4,7 @@ This build stages files locally. The owner chooses the destination, publication 
 
 ## Before the first public release
 
-- Decide what rights to grant for the original Brindle and Brook code. No project license has been assigned. A public download alone does not grant an open-source license. Keep [the Blood notices](../third_party/blood) and [the ws license](../third_party/ws/LICENSE) with redistributed components. Review the upstream model terms and the included raw evaluation outputs.
+- Include the [MIT License](../LICENSE) with the original Brindle and Brook code. Keep [the Blood notices](../third_party/blood) and [the ws license](../third_party/ws/LICENSE) with redistributed components. Review the upstream model terms and the included raw evaluation outputs.
 - Check the project and framework names and the intended repository, domain and package names. They are working names. No ownership, registry availability or affiliation with Blood is implied.
 - Review [security boundaries](security.md). Use only synthetic records in examples. Include no application credentials, production URLs, user data or personal paths. Keep the experimental label visible.
 - Review the [release copy](release.md) and [measurements](benchmarks.md) together. The checker numbers describe a generated corpus on one host. The last grammar run was a follow-up on known tasks. Never present compilation as evidence that business logic is correct.

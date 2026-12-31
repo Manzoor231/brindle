@@ -55,6 +55,7 @@ def package(out):
     demo = out/'brindle-notes.mjs'
     subprocess.run([ROOT/'bin/brin','build','examples/notes','--no-map','-o',demo],cwd=ROOT,check=True)
     text=demo.read_text()
+    demo.write_text('/* ' + (ROOT/'LICENSE').read_text() + '*/\n' + text)
     if 'sourceMappingURL' in text or str(ROOT) in text: raise RuntimeError('Demo contains a source path')
     demo.chmod(0o644)
     sums=[]
