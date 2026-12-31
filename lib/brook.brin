@@ -224,7 +224,14 @@ pub fn get[O: Json](app: App, pattern: Text, controller: Job[Request, O])! {
 }
 
 pub async fn body[T: Json](req: Request) -> T! {
-  let media = lower(trim(at(split(header(req, "content-type"), ";"), 0)?))
+  let parts = split(lower(header(req, "content-type")), ";")
+  let media = trim(at(parts, 0)?)
+  if size(parts) > 1 {
+    let charset = trim(at(parts, 1)?)
+    if size(parts) != 2 || (charset != "charset=utf-8" && charset != "charset=\"utf-8\"") {
+      fail Error(code: "media", message: "Use UTF-8 JSON")
+    }
+  }
   if media != "application/json" || header(req, "content-encoding") != "" {
     fail Error(code: "media", message: "Expected application/json without compression")
   }
@@ -305,6 +312,29 @@ fn find_route(app: App, method: Text, path: Text, params: Table[Text]) -> Route!
   }
   fail Error(code: "missing", message: "Route not found")
 }
+// Evaluate allowed verbs only after a route lookup failed for its method.
+fn allowed_methods(app: App, path: Text) -> Text! {
+  let verbs = table[Bool]()
+  for verb in ["GET", "POST", "PUT", "PATCH", "DELETE", "WS"] {
+    try {
+      let _matched = find_route(app, verb, path, table[Text]())?
+      if verb == "WS" {
+        put(verbs, "GET", true)
+      } else {
+        put(verbs, verb, true)
+        if verb == "GET" {
+          put(verbs, "HEAD", true)
+        }
+      }
+    } catch e {
+      if e.code != "method" && e.code != "missing" {
+        fail e
+      }
+    }
+  }
+  join(keys(verbs), ", ")
+}
+
 fn security(headers: Table[Text], media: Text, id: Text) {
   put(headers, "x-request-id", id)
   put(headers, "content-type", media)
@@ -453,6 +483,9 @@ async fn dispatch(app: App, x: Exchange)! {
   } catch e {
     let response = problem(e, h.id)
     status = response.status
+    if status == 405 {
+      put(response.headers, "allow", allowed_methods(app, h.path)?)
+    }
     if !io.started(x) {
       send_reply(x, response, h.id)?
     }

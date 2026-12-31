@@ -55,6 +55,7 @@ test('live Brook notes API', {timeout: 75000}, async t=>{
   svc = await server(dir)
   const { get } = svc
   await t.test('request id, headers, middleware, HEAD and methods', async()=>{
+    assert.equal((await (await get('/')).json()).openapi,'/openapi.json')
     const r = await get('/health')
     assert.deepEqual(await r.json(),{ok:true})
     assert.match(r.headers.get('x-request-id'),/^[a-f0-9-]{36}$/)
@@ -62,7 +63,10 @@ test('live Brook notes API', {timeout: 75000}, async t=>{
     assert.equal(r.headers.get('cache-control'),'no-store')
     assert.equal(r.headers.get('x-api'),'notes-v1')
     assert.equal((await get('/health',{method:'HEAD'})).status,200)
-    assert.equal((await get('/health',{method:'PUT'})).status,405)
+    const rejected = await get('/health',{method:'PUT'})
+    assert.equal(rejected.status,405)
+    assert.equal(rejected.headers.get('allow'),'GET, HEAD')
+    assert.equal((await get('/notes/1',{method:'POST'})).headers.get('allow'),'GET, HEAD, PUT, DELETE')
     assert.equal((await get('/unknown')).status,404)
   })
   await t.test('automatic OpenAPI captures the declared body, result and roles',async()=>{
@@ -95,9 +99,20 @@ test('live Brook notes API', {timeout: 75000}, async t=>{
     assert.equal((await get('/notes',{...post(null),body:'{'})).status,400)
     assert.equal((await get('/notes',{method:'POST',headers:auth(editor),body:'hi'})).status,415)
     assert.equal((await get('/notes',post({title:'a',body:'x'.repeat(70000)}))).status,413)
-    for (const path of ['/notes/xyz','/notes/0','/notes/01','/notes/%2f','/notes/%ZZ','/notes?limit=0','/notes?limit=2&limit=1']) {
+    for (const path of ['/notes/xyz','/notes/0','/notes/01','/notes/%2f','/notes/%ZZ','/notes?limit=0','/notes?limit=2&limit=1','/notes?x=%ZZ','/notes?x=%C2','/notes?x=%00','/notes?%78=1&x=2','/notes/%0a']) {
       assert.equal((await get(path)).status,400,path)
     }
+  })
+  await t.test('rejects duplicate and escaped duplicate fields before a controller runs',async()=>{
+    for (const body of ['{"title":"a","title":"b","body":""}', '{"title":"a","\\u0074itle":"b","body":""}']) {
+      const r = await get('/notes',{...post(null), body})
+      assert.equal(r.status,400)
+      assert.equal((await r.json()).message,'Duplicate JSON field')
+    }
+    const invalid = post({title:'test',body:'abc'})
+    invalid.headers['content-type']='application/json; charset=utf-16'
+    assert.equal((await get('/notes', invalid)).status,415)
+    assert.deepEqual(await (await get('/notes')).json(),[])
   })
   let id
   await t.test('CRUD uses parameter binding, caching and invalidation',async()=>{

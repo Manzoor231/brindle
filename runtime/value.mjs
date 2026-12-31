@@ -50,18 +50,48 @@ function schema(defs, t, depth = 0) {
   return { type: 'object', additionalProperties: false, properties, required: Object.keys(properties) }
 }
 
+// JSON.parse has already established syntactic validity. Check the original
+// tokens too. A parsed object loses duplicate keys, and a number can round
+// to an integer. Decode escaped names before comparing them by scalar value.
+function checkLiterals(s) {
+  const stack = []
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i]
+    if (c === '"') {
+      const start = i++
+      let escaped = false
+      for (; i < s.length && s[i] !== '"'; i++) {
+        if (s[i] === '\\') { escaped = true; i++ }
+      }
+      let j = i + 1
+      while (j < s.length && s.charCodeAt(j) <= 32) j++
+      if (s[j] === ':') {
+        const key = escaped ? JSON.parse(s.slice(start,i+1)) : s.slice(start+1,i)
+        const names = stack[stack.length - 1]
+        if (names.has(key)) fail('invalid','Duplicate JSON field')
+        names.add(key)
+      }
+    } else if (c === '{' || c === '[') {
+      stack.push(c === '{' ? new Set() : null)
+      if (stack.length > 64) fail('invalid','JSON nesting exceeds 64')
+    } else if (c === '}' || c === ']') {
+      stack.pop()
+    } else if (c >= '0' && c <= '9') {
+      while (s[i+1] >= '0' && s[i+1] <= '9') i++
+      if (s[i+1] === '.' || s[i+1] === 'e' || s[i+1] === 'E')
+        fail('invalid','Expected a decimal integer literal')
+    }
+  }
+}
+
 export function codecs(defs) {
   return {
     'core.encode': (_ty, v) => JSON.stringify(v),
     'core.decode': (ty, s) => {
       let value
       try {
-        value = JSON.parse(s, (k, v, context) => {
-          // A rounded fractional JSON literal must not silently become an Int.
-          if (typeof v === 'number' && !/^-?(0|[1-9][0-9]*)$/.test(context.source))
-            fail('invalid', 'Expected a decimal integer literal')
-          return v
-        })
+        value = JSON.parse(s)
+        checkLiterals(s)
       } catch (e) {
         if (e instanceof Failure) throw e
         fail('invalid', 'Invalid JSON')

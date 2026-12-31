@@ -98,3 +98,17 @@ test('queue closure resolves waiters and preserves only committed items', async(
   assert.equal(await rt['core.receive'](null,second),'a')
   await assert.rejects(rt['core.receive'](null,second),e=>e.code==='closed')
 })
+test('wire integers preserve literal precision and duplicate checks respect JSON escapes and nesting',()=>{
+  const defs = {Value:()=>[['s','Text'],['n','Int']]}
+  const decode = core(defs)['core.decode']
+  const values = [{s:'"s": 1.0 }, \\\\ []',n:1},{s:'🧭',n:-2}]
+  assert.deepEqual(decode(['List','Value'],JSON.stringify(values)), values)
+  for (const n of ['3.0','1e3','-3E0','9007199254740992','0.99999999999999999']) {
+    assert.throws(()=>decode('Int',n),e=>e instanceof Failure && e.code==='invalid')
+  }
+  assert.equal(decode('Int','9007199254740991'),9007199254740991)
+  assert.throws(()=>decode('Value','{"s":"a","n":1,"\\u006e":2}'),/Duplicate/)
+  assert.throws(()=>decode('Value','{"s":"\\ud800","n":1}'),/Text/)
+  assert.throws(()=>decode('Value','['.repeat(1000)+'0'+']'.repeat(1000)),/nesting/)
+  assert.throws(()=>decode('Value','{"s":"a","n":2,"__proto__":{}}'),/unknown fields/)
+})

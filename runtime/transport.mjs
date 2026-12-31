@@ -10,15 +10,27 @@ const fatalUTF8 = new TextDecoder('utf-8', { fatal: true })
 const singleHeaders = new Set(['authorization','content-type','host','origin','content-encoding'])
 const prohibited = new Set(['connection','content-length','transfer-encoding','upgrade','keep-alive','trailer','te','proxy-connection'])
 
+function decodePart(raw) {
+  let text
+  try { text = decodeURIComponent(raw) }
+  catch { fail('invalid', 'Invalid URL encoding') }
+  if (/[\x00-\x1f\x7f]/.test(text)) fail('invalid', 'Control character in URL')
+  return text
+}
+
 function requestHead(req, upgrade) {
   const raw = req.url ?? ''
-  if (raw.length > 8192 || !raw.startsWith('/') || raw.startsWith('//') || raw.includes('#'))
+  if (raw.length > 8192 || !raw.startsWith('/') || raw.startsWith('//') || raw.includes('#') || /[^\x21-\x7e]/.test(raw))
     fail('invalid', 'Invalid request target')
   const q = raw.indexOf('?')
   const path = q < 0 ? raw : raw.slice(0,q)
   const query = new Map()
   if (path.length < raw.length) {
-    for (const [k,v] of new URLSearchParams(raw.slice(path.length + 1))) {
+    for (const part of raw.slice(q+1).replaceAll('+',' ').split('&')) {
+      if (!part) continue
+      const split = part.indexOf('=')
+      const k = decodePart(split < 0 ? part : part.slice(0,split))
+      const v = split < 0 ? '' : decodePart(part.slice(split+1))
       if (query.size >= 128 || query.has(k)) fail('invalid', 'Ambiguous query')
       query.set(k,v)
     }
@@ -233,10 +245,7 @@ export const transport = {
     if (!x.sent || !x.res || x.res.writableEnded) fail('state','Invalid response state')
     x.res.end()
   },
-  'io.decode_part': s => {
-    try { return decodeURIComponent(s) }
-    catch { fail('invalid', 'Invalid URL encoding') }
-  },
+  'io.decode_part': decodePart,
   'io.encode_part': encodeURIComponent,
   'io.upgrade': upgrade,
   'io.read_frame': async s => {

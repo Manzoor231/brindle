@@ -3,10 +3,15 @@ use brook
 use db
 use notes
 
+type Service { name: Text, version: Text, health: Text, notes: Text, openapi: Text }
 type Health { ok: Bool }
 type Tick { sequence: Int }
 type Upload { data: Text }
 type Saved { bytes: Int }
+
+async fn index(_req: brook.Request) -> Service! {
+  Service(name: "Brook Notes", version: "1.0.0", health: "/health", notes: "/notes", openapi: "/openapi.json")
+}
 
 async fn health(_req: brook.Request) -> Health! {
   Health(ok: true)
@@ -54,6 +59,7 @@ fn api(store: notes.Store) -> brook.App! {
   brook.after(app, "api-version", response_headers)?
   brook.credential(app, "editor", "BRIN_TOKEN_EDITOR")?
   brook.credential(app, "files", "BRIN_TOKEN_FILES")?
+  brook.get(app, "/", index)?
   brook.get(app, "/health", health)?
   notes.routes(app, store)?
   brook.route(app, "GET", "/events", events)?
